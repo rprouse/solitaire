@@ -1,0 +1,17 @@
+package zazen.engine
+
+/** The rules of one solitaire variant. Implementations are stateless. */
+interface Ruleset {
+    /** Deals a new game. The same [dealNumber] always produces the same layout. */
+    fun deal(dealNumber: Int): GameState
+
+    fun isLegal(state: GameState, move: Move): Boolean
+
+    fun isWon(state: GameState): Boolean
+
+    /** The most useful legal move for the top [count] cards of [from], or null if there is none. */
+    fun suggestMove(state: GameState, from: PileId, count: Int): Move?
+
+    /** A move that can be played for the player because it can never hurt, or null. */
+    fun safeAutoMove(state: GameState): Move?
+}

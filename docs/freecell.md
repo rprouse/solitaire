@@ -1,0 +1,19 @@
+# FreeCell rules
+
+Four free cells, four foundations and eight columns, with all cards dealt face up.
+
+- **Columns** build down in alternating colours. Any card can go in an empty column.
+- **Free cells** hold one card each.
+- **Foundations** build up by suit from the ace. Each suit has a fixed place.
+
+## Choices
+
+**Moving runs.** An ordered run moves in one go if it could have been moved one card at a time using empty free cells and columns. The limit is (empty free cells + 1) × 2^(empty columns), not counting the destination column.
+
+**Foundations are final.** Cards can't come back off a foundation. Some versions allow it; undo covers most of the need.
+
+**Automatic moves.** After each move, cards that can no longer be useful go to the foundations. That means aces, twos, and any card whose opposite-colour cards one rank lower are all home already. They are part of the same undo step as the move that released them.
+
+**Tapping** moves the card, and everything on top of it, to the first of these that is legal: a foundation, an occupied column, a free cell, an empty column.
+
+**Deal numbers** use the shuffle shared by many FreeCell programs, so deal 1 here is deal 1 elsewhere. New games pick from 1 to 32,000, leaving out 11,982, the only one of those known to be unsolvable.

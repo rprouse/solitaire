@@ -1,0 +1,43 @@
+package zazen.engine
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class GameSessionTest {
+
+    @Test
+    fun `illegal moves are rejected`() {
+        val session = GameSession(FreeCell, dealNumber = 1)
+        assertNull(session.play(Move(column(0), column(0))))
+    }
+
+    @Test
+    fun `undo reverts a move together with its auto moves`() {
+        // Moving the king uncovers the ace, which releases the two.
+        val start = GameSession(FreeCell, 0, table("AS KD", "2S"))
+        val played = assertNotNull(start.play(Move(column(0), cell(0))))
+
+        assertEquals(cards("AS 2S"), played.state[FreeCell.foundation(Suit.SPADES)])
+        assertEquals(1, played.moveCount)
+        assertEquals(start, played.undo())
+    }
+
+    @Test
+    fun `undo at the start does nothing`() {
+        val session = GameSession(FreeCell, dealNumber = 1)
+        assertFalse(session.canUndo)
+        assertEquals(session, session.undo())
+    }
+
+    @Test
+    fun `playing the last card wins`() {
+        val home = Card.deck.filter { it != Card(Card.KING, Suit.SPADES) }
+        val start = GameSession(FreeCell, 0, table("KS", homeCards = home))
+        assertFalse(start.isWon)
+        assertTrue(assertNotNull(start.play(Move(column(0), FreeCell.foundation(Suit.SPADES)))).isWon)
+    }
+}

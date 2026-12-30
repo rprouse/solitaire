@@ -1,0 +1,38 @@
+# Architecture
+
+## Why Kotlin and Compose
+
+Solitaire is an animated UI more than a game: 52 mostly static cards that respond to touch. Compose redraws only when something changes, which is kind to the battery, and it provides menus, settings and accessibility. The app is Android-only, so a cross-platform framework would add cost for nothing. Godot was the runner-up.
+
+## Modules
+
+| Module | Contents | Depends on |
+|---|---|---|
+| `engine` | Cards, piles, rules, deals, undo | Kotlin only |
+| `app` | Compose UI and view model | `engine`, AndroidX |
+
+## Engine
+
+- `GameState` is an immutable map from `PileId` to a list of cards, top card last.
+- `Ruleset` is one game: how to deal, which moves are legal, when it is won, what a tap should do and which cards can go home automatically.
+- `GameSession` adds history. `play` applies a move plus any safe automatic moves as one undo step.
+
+## UI
+
+`GameViewModel` holds the current `GameSession`. `Board` turns its state into a flat list of cards, each with a position from `BoardLayout`, and every card springs towards its position whenever that changes.
+
+Moves, undo and new deals therefore share one animation path. This depends on cards being children of the board and not of their piles: a card keeps its identity when it changes pile.
+
+Animated positions are read inside `graphicsLayer`, so a moving card is redrawn without being recomposed.
+
+## Adding a game
+
+1. Implement `Ruleset` in `engine`, with tests.
+2. Give the app a layout for its piles. `BoardLayout` currently assumes FreeCell's.
+3. Add a way to choose the game.
+
+Known gaps, left until a game needs them:
+
+- **Face-down cards** (Klondike, Spider): `GameState` needs to record which cards are hidden.
+- **Multiple decks** (Spider): `Card` needs a deck number, because the UI uses the card as its identity.
+- **Stock and waste piles** (Klondike): new `PileKind` values, and tapping a pile instead of a card.

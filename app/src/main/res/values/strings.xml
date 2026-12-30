@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Zazen Solitaire</string>
+    <string name="deal_title">FreeCell #%1$d</string>
+    <string name="undo">Undo</string>
+    <string name="new_game">New</string>
+    <string name="won_title">Solved</string>
+    <string name="card_description">%1$s of %2$s</string>
+    <plurals name="won_message">
+        <item quantity="one">Deal #%1$d, %2$d move.</item>
+        <item quantity="other">Deal #%1$d, %2$d moves.</item>
+    </plurals>
+    <string-array name="ranks">
+        <item>Ace</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+        <item>8</item>
+        <item>9</item>
+        <item>10</item>
+        <item>Jack</item>
+        <item>Queen</item>
+        <item>King</item>
+    </string-array>
+    <!-- Same order as zazen.engine.Suit -->
+    <string-array name="suits">
+        <item>clubs</item>
+        <item>diamonds</item>
+        <item>hearts</item>
+        <item>spades</item>
+    </string-array>
+</resources>
