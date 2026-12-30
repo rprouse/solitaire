@@ -65,10 +65,12 @@ class GameScreenTest {
         viewModel.onCardTapped(PileId(TABLEAU, 0), 1)
         compose.waitForIdle()
         val played = viewModel.session
+        compose.onNodeWithText("1 move").assertIsDisplayed()
 
         compose.onNodeWithContentDescription("Redo").assertIsNotEnabled()
         compose.onNodeWithContentDescription("Undo").performClick()
         compose.waitForIdle()
+        compose.onNodeWithText("0 moves").assertIsDisplayed()
         assertEquals(dealt.state, viewModel.session.state)
         compose.onNodeWithContentDescription("Undo").assertIsNotEnabled()
         compose.onNodeWithContentDescription("Redo").performClick()

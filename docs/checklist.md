@@ -28,8 +28,7 @@ What the app needs to be feature complete. Version 1.0 is a polished FreeCell; o
 - [x] Stagger runs and automatic moves so each card can be followed
 - [x] Win animation
 - [x] Haptics on pick up, drop and win
-- [ ] Landscape layout that uses the space well
-- [ ] Final app icon, and a splash screen to match
+- [x] App icon and splash screen, with the ensō from the sudoku app
 
 ## 1.0: settings and statistics
 
@@ -38,13 +37,13 @@ What the app needs to be feature complete. Version 1.0 is a polished FreeCell; o
 - [x] Haptics on or off
 - [x] Light and dark themes, matching the sudoku app
 - [x] Statistics: played, won, win rate, current and best streak
-- [ ] Move count and optional timer during play
+- [x] Move count during play
 - [x] How to play
 - [x] About screen: version, licence, source link and third-party notices
 
 ## 1.0: quality
 
-- [ ] Usable on tablets, foldables and in split screen
+- [ ] Usable on tablets, foldables and in split screen, where Android ignores the portrait lock
 - [ ] Smooth in a release build at 120 Hz on a real phone
 - [ ] Starts quickly, with a baseline profile if measurements show it helps
 
@@ -72,6 +71,7 @@ What the app needs to be feature complete. Version 1.0 is a polished FreeCell; o
 ## Maybe
 
 - [ ] Hints
+- [ ] Timer
 - [ ] Solver, to check that a deal can be won from the current position
 - [ ] Sound effects
 - [ ] Landing and win effects driven by drag velocity
@@ -81,5 +81,6 @@ What the app needs to be feature complete. Version 1.0 is a polished FreeCell; o
 
 - Choosing a deal by number, or a daily deal. New games are always random.
 - Ads, analytics, accounts and in-app purchases.
+- Landscape on phones. The app is portrait only.
 - A four-colour deck, as FreeCell is built on telling red from black.
 - An iOS version.

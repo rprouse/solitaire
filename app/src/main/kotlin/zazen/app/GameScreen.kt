@@ -56,11 +56,18 @@ fun GameScreen(viewModel: GameViewModel, onOpen: (Screen) -> Unit) {
     ClearScaffold(
         title = {
             // Small enough to leave room for the buttons on narrow phones.
-            Text(
-                stringResource(R.string.deal_title, session.dealNumber),
-                maxLines = 1,
-                style = MaterialTheme.typography.titleMedium,
-            )
+            Column {
+                Text(
+                    stringResource(R.string.deal_title, session.dealNumber),
+                    maxLines = 1,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    pluralStringResource(R.plurals.moves, session.moveCount, session.moveCount),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
         },
         actions = {
             IconButton(onClick = viewModel::undo, enabled = session.canUndo && !session.isWon) {

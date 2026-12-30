@@ -57,6 +57,10 @@
     <string name="stuck_message">Undo to try another way, or start again.</string>
     <string name="won_title">Solved</string>
     <string name="card_description">%1$s of %2$s</string>
+    <plurals name="moves">
+        <item quantity="one">%1$d move</item>
+        <item quantity="other">%1$d moves</item>
+    </plurals>
     <plurals name="won_message">
         <item quantity="one">Deal #%1$d\n%2$d move</item>
         <item quantity="other">Deal #%1$d\n%2$d moves</item>
