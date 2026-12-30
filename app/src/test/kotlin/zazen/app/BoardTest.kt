@@ -2,6 +2,7 @@ package zazen.app
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -10,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -43,6 +45,7 @@ class BoardTest {
     @get:Rule
     val compose = createComposeRule()
 
+    private val haptics = RecordingHaptics()
     private var session by mutableStateOf(GameSession(FreeCell, dealNumber = 1))
 
     @Test
@@ -79,6 +82,7 @@ class BoardTest {
         compose.waitForIdle()
         assertEquals(start, center(card))
         assertEquals(0, session.moveCount)
+        assertTrue(haptics.felt.isEmpty())
     }
 
     @Test
@@ -89,10 +93,12 @@ class BoardTest {
         val target = compose.runOnIdle { layout().pileOrigin(cell) + cardCenter() }
 
         dragTo(center(SIX_OF_SPADES), target)
+        assertEquals(listOf(Haptics.PickUp), haptics.felt)
         assertNear(target, highlight().fetchSemanticsNode().boundsInRoot.center)
         release()
         highlight().assertDoesNotExist()
 
+        assertEquals(listOf(Haptics.PickUp, Haptics.Place), haptics.felt)
         assertEquals(listOf(Card(6, SPADES)), session.state[cell])
         assertNear(target, center(SIX_OF_SPADES))
     }
@@ -108,6 +114,7 @@ class BoardTest {
         release()
 
         assertEquals(0, session.moveCount)
+        assertEquals("nothing was placed", listOf(Haptics.PickUp), haptics.felt)
         assertNear(start, center(SIX_OF_SPADES))
     }
 
@@ -237,17 +244,19 @@ class BoardTest {
 
     private fun showBoard() {
         compose.setContent {
-            ZazenTheme {
-                Board(
-                    session,
-                    onCardTap = { pile, count ->
-                        val move = FreeCell.suggestMove(session.state, pile, count)
-                        if (move != null) session = session.play(move) ?: session
-                        move != null
-                    },
-                    onMove = { session = session.play(it) ?: session },
-                    modifier = Modifier.background(TableColor),
-                )
+            CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                ZazenTheme {
+                    Board(
+                        session,
+                        onCardTap = { pile, count ->
+                            val move = FreeCell.suggestMove(session.state, pile, count)
+                            if (move != null) session = session.play(move) ?: session
+                            move != null
+                        },
+                        onMove = { session = session.play(it) ?: session },
+                        modifier = Modifier.background(TableColor),
+                    )
+                }
             }
         }
         compose.waitForIdle()

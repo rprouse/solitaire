@@ -36,6 +36,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     var autoMoves by mutableStateOf(prefs.getBoolean(KEY_AUTO_MOVES, true))
         private set
 
+    var haptics by mutableStateOf(prefs.getBoolean(KEY_HAPTICS, true))
+        private set
+
     /** Whether a move has been made in this deal, even if since undone or restarted. */
     private var started = prefs.getBoolean(KEY_STARTED, session.canUndo || session.canRedo)
 
@@ -85,6 +88,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         save()
     }
 
+    fun changeHaptics(enabled: Boolean) {
+        haptics = enabled
+        save()
+    }
+
     private fun update(next: GameSession) {
         session = next
         save()
@@ -100,6 +108,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             .putInt(KEY_CURRENT_STREAK, statistics.currentStreak)
             .putInt(KEY_BEST_STREAK, statistics.bestStreak)
             .putBoolean(KEY_AUTO_MOVES, autoMoves)
+            .putBoolean(KEY_HAPTICS, haptics)
             .apply()
     }
 
@@ -113,5 +122,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         const val KEY_CURRENT_STREAK = "current_streak"
         const val KEY_BEST_STREAK = "best_streak"
         const val KEY_AUTO_MOVES = "auto_moves"
+        const val KEY_HAPTICS = "haptics"
     }
 }

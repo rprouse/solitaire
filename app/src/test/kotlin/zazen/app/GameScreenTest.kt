@@ -3,7 +3,9 @@ package zazen.app
 import android.app.Application
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -46,6 +48,7 @@ class GameScreenTest {
 
     private val application: Application = RuntimeEnvironment.getApplication()
     private val viewModel = GameViewModel(application)
+    private val haptics = RecordingHaptics()
     private val dealt = viewModel.session
 
     @Test
@@ -110,9 +113,11 @@ class GameScreenTest {
         assertTrue(viewModel.session.isWon)
         compose.mainClock.advanceTimeBy(200)
         compose.onNodeWithText("Solved").assertDoesNotExist()
+        assertTrue(haptics.felt.isEmpty())
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         compose.onNodeWithText("Solved").assertIsDisplayed()
+        assertEquals(listOf(Haptics.Win), haptics.felt)
         assertEquals(Statistics(played = 1, won = 1, currentStreak = 1, bestStreak = 1), viewModel.statistics)
 
         // The top bar has a New as well, behind the dialog.
@@ -133,6 +138,33 @@ class GameScreenTest {
         compose.onNodeWithContentDescription("Back").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("New").assertIsDisplayed()
+    }
+
+    @Test
+    fun `vibration can be switched off in settings`() {
+        show()
+        tapFirstColumn()
+        assertEquals(listOf(Haptics.Place), haptics.felt)
+
+        openFromMenu("Settings")
+        click("Vibration")
+        assertFalse(GameViewModel(application).haptics)
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Undo").performClick()
+        compose.waitForIdle()
+        tapFirstColumn()
+        assertEquals(1, viewModel.session.moveCount)
+        assertEquals("nothing more was felt", 1, haptics.felt.size)
+    }
+
+    /** On an untouched deal the top card can always move, if only to a free cell. */
+    private fun tapFirstColumn() {
+        val card = viewModel.session.state[PileId(TABLEAU, 0)].last()
+        val rank = application.resources.getStringArray(R.array.ranks)[card.rank - 1]
+        val suit = application.resources.getStringArray(R.array.suits)[card.suit.ordinal]
+        compose.onNodeWithContentDescription("$rank of $suit", useUnmergedTree = true).performClick()
+        compose.waitForIdle()
     }
 
     @Test
@@ -167,7 +199,7 @@ class GameScreenTest {
         application.getSharedPreferences("game", Context.MODE_PRIVATE)
             .edit().putString("session", SavedGame.encode(ending.undo())).commit()
         val viewModel = GameViewModel(application)
-        compose.setContent { ZazenTheme { ZazenApp(viewModel) } }
+        setApp(viewModel)
         compose.waitForIdle()
         return viewModel
     }
@@ -239,8 +271,14 @@ class GameScreenTest {
         }
     }
 
+    private fun setApp(viewModel: GameViewModel) = compose.setContent {
+        CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+            ZazenTheme { ZazenApp(viewModel) }
+        }
+    }
+
     private fun show() {
-        compose.setContent { ZazenTheme { ZazenApp(viewModel) } }
+        setApp(viewModel)
         compose.waitForIdle()
     }
 

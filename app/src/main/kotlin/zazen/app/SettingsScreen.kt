@@ -17,13 +17,25 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun SettingsScreen(autoMoves: Boolean, onAutoMovesChange: (Boolean) -> Unit, onBack: () -> Unit) {
+fun SettingsScreen(
+    autoMoves: Boolean,
+    onAutoMovesChange: (Boolean) -> Unit,
+    haptics: Boolean,
+    onHapticsChange: (Boolean) -> Unit,
+    onBack: () -> Unit,
+) {
     MenuScreen(stringResource(R.string.settings), onBack) {
         SwitchRow(
             title = stringResource(R.string.auto_moves),
             summary = stringResource(R.string.auto_moves_summary),
             checked = autoMoves,
             onChange = onAutoMovesChange,
+        )
+        SwitchRow(
+            title = stringResource(R.string.haptics),
+            summary = stringResource(R.string.haptics_summary),
+            checked = haptics,
+            onChange = onHapticsChange,
         )
     }
 }

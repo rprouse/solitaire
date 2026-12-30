@@ -27,7 +27,7 @@ What the app needs to be feature complete. Version 1.0 is a polished FreeCell; o
 - [x] Deal cards out one after another
 - [x] Stagger runs and automatic moves so each card can be followed
 - [ ] Win animation
-- [ ] Haptics on pick up, drop and win
+- [x] Haptics on pick up, drop and win
 - [ ] Landscape layout that uses the space well
 - [ ] Final app icon, and a splash screen to match
 
@@ -35,9 +35,8 @@ What the app needs to be feature complete. Version 1.0 is a polished FreeCell; o
 
 - [x] Settings screen, with choices that persist
 - [x] Automatic moves on or off
-- [ ] Haptics on or off
+- [x] Haptics on or off
 - [ ] Table colour themes
-- [ ] Four-colour deck
 - [x] Statistics: played, won, win rate, current and best streak
 - [ ] Move count and optional timer during play
 - [ ] How to play
@@ -82,4 +81,5 @@ What the app needs to be feature complete. Version 1.0 is a polished FreeCell; o
 
 - Choosing a deal by number, or a daily deal. New games are always random.
 - Ads, analytics, accounts and in-app purchases.
+- A four-colour deck, as FreeCell is built on telling red from black.
 - An iOS version.

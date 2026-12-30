@@ -14,11 +14,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -32,14 +34,23 @@ fun ZazenApp(viewModel: GameViewModel = viewModel()) {
     val back = { screen = Screen.GAME }
     BackHandler(enabled = screen != Screen.GAME, onBack = back)
 
-    when (screen) {
-        Screen.GAME -> GameScreen(
-            viewModel,
-            onStatistics = { screen = Screen.STATISTICS },
-            onSettings = { screen = Screen.SETTINGS },
-        )
-        Screen.STATISTICS -> StatisticsScreen(viewModel.statistics, back)
-        Screen.SETTINGS -> SettingsScreen(viewModel.autoMoves, viewModel::changeAutoMoves, back)
+    val haptics = if (viewModel.haptics) LocalHapticFeedback.current else NoHaptics
+    CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+        when (screen) {
+            Screen.GAME -> GameScreen(
+                viewModel,
+                onStatistics = { screen = Screen.STATISTICS },
+                onSettings = { screen = Screen.SETTINGS },
+            )
+            Screen.STATISTICS -> StatisticsScreen(viewModel.statistics, back)
+            Screen.SETTINGS -> SettingsScreen(
+                autoMoves = viewModel.autoMoves,
+                onAutoMovesChange = viewModel::changeAutoMoves,
+                haptics = viewModel.haptics,
+                onHapticsChange = viewModel::changeHaptics,
+                onBack = back,
+            )
+        }
     }
 }
 

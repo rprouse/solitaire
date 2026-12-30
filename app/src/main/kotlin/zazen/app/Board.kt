@@ -37,6 +37,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -110,6 +111,7 @@ fun Board(
         var drag by remember(state, layout) { mutableStateOf<Drag?>(null) }
         var target by remember(state, layout) { mutableStateOf<PileId?>(null) }
         val scope = rememberCoroutineScope()
+        val haptics = LocalHapticFeedback.current
 
         val previous = remember { Previous(session) }
         val choreography = remember(session) { Choreography.between(previous.session, session) }
@@ -127,6 +129,7 @@ fun Board(
                     .filter { session.rules.isLegal(state, it) }
                     .associateBy { it.to },
             )
+            haptics.performHapticFeedback(Haptics.PickUp)
         }
 
         fun dragBy(held: Drag, delta: Offset) {
@@ -142,7 +145,10 @@ fun Board(
 
         fun drop(held: Drag) {
             letGo(held)
-            held.moveFrom(layout)?.let(onMove)
+            held.moveFrom(layout)?.let {
+                haptics.performHapticFeedback(Haptics.Place)
+                onMove(it)
+            }
         }
 
         target?.let { pile ->
@@ -163,7 +169,11 @@ fun Board(
                         if (released.remove(item.card) && cue.stop == null) Choreography.AT_ONCE else cue
                     },
                     cardSize = cardSize,
-                    onTap = { onCardTap(item.pile, item.count) },
+                    onTap = {
+                        val moved = onCardTap(item.pile, item.count)
+                        if (moved) haptics.performHapticFeedback(Haptics.Place)
+                        moved
+                    },
                     // A second finger on another card must not steer this drag.
                     onDragStart = { pickUp(item) },
                     onDrag = { delta -> drag?.takeIf { it.lead.card == item.card }?.let { dragBy(it, delta) } },
