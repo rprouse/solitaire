@@ -33,7 +33,7 @@ fun GameScreen(viewModel: GameViewModel = viewModel()) {
             )
         },
     ) { padding ->
-        Board(session.state, viewModel::onCardTapped, Modifier.padding(padding))
+        Board(session, viewModel::onCardTapped, viewModel::play, Modifier.padding(padding))
     }
 
     if (session.isWon) {

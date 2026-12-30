@@ -35,13 +35,16 @@ object FreeCell : Ruleset {
         )
     }
 
-    override fun isLegal(state: GameState, move: Move): Boolean {
-        val source = state.piles[move.from] ?: return false
-        val target = state.piles[move.to] ?: return false
-        if (move.from == move.to || move.count !in 1..source.size) return false
-        if (move.from.kind == FOUNDATION) return false
+    override fun canPickUp(state: GameState, from: PileId, count: Int): Boolean {
+        val source = state.piles[from] ?: return false
+        return from.kind != FOUNDATION && count in 1..source.size && isRun(source.takeLast(count))
+    }
 
-        val cards = source.takeLast(move.count)
+    override fun isLegal(state: GameState, move: Move): Boolean {
+        val target = state.piles[move.to] ?: return false
+        if (move.from == move.to || !canPickUp(state, move.from, move.count)) return false
+
+        val cards = state[move.from].takeLast(move.count)
         return when (move.to.kind) {
             FREE_CELL -> cards.size == 1 && target.isEmpty()
             FOUNDATION ->
@@ -49,8 +52,7 @@ object FreeCell : Ruleset {
                     move.to == foundation(cards.single().suit) &&
                     cards.single().rank == target.size + 1
             TABLEAU ->
-                isRun(cards) &&
-                    (target.isEmpty() || stacks(cards.first(), on = target.last())) &&
+                (target.isEmpty() || stacks(cards.first(), on = target.last())) &&
                     cards.size <= maxRunLength(state, move.to)
         }
     }

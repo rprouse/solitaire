@@ -1,6 +1,7 @@
 package zazen.app
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import zazen.engine.FreeCell
 import zazen.engine.PileId
@@ -44,7 +45,31 @@ class BoardLayout(private val board: Size) {
         return origin.copy(y = origin.y + fan * index)
     }
 
+    /**
+     * The pile among [candidates] that a card dropped at [card] covers most, or null if it
+     * covers none of them well enough. A column accepts drops anywhere along its length.
+     */
+    fun dropTarget(card: Offset, candidates: Collection<PileId>): PileId? {
+        val dropped = Rect(card, cardSize)
+        return candidates
+            .associateWith { overlap(dropped, dropArea(it)) }
+            .filterValues { it >= MIN_OVERLAP * cardSize.width * cardSize.height }
+            .maxByOrNull { it.value }
+            ?.key
+    }
+
+    private fun dropArea(pile: PileId): Rect {
+        val slot = Rect(pileOrigin(pile), cardSize)
+        return if (pile.kind == PileKind.TABLEAU) slot.copy(bottom = Float.POSITIVE_INFINITY) else slot
+    }
+
+    private fun overlap(a: Rect, b: Rect): Float {
+        val shared = a.intersect(b)
+        return if (shared.isEmpty) 0f else shared.width * shared.height
+    }
+
     private companion object {
+        const val MIN_OVERLAP = 0.25f
         const val ASPECT = 1.45f
         const val MAX_FAN = 0.38f
     }

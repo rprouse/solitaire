@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import zazen.engine.FreeCell
 import zazen.engine.GameSession
+import zazen.engine.Move
 import zazen.engine.PileId
 
 class GameViewModel : ViewModel() {
@@ -20,10 +21,14 @@ class GameViewModel : ViewModel() {
         session = session.undo()
     }
 
+    /** Plays [move] if it is legal. */
+    fun play(move: Move) {
+        session = session.play(move) ?: session
+    }
+
     /** Moves the tapped card, and everything on top of it, to the best legal place. */
     fun onCardTapped(pile: PileId, count: Int) {
-        val move = session.rules.suggestMove(session.state, pile, count) ?: return
-        session = session.play(move) ?: session
+        session.rules.suggestMove(session.state, pile, count)?.let(::play)
     }
 
     private fun randomDeal() = GameSession(FreeCell, FreeCell.solvableDeals.random())

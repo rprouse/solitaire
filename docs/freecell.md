@@ -16,4 +16,6 @@ Four free cells, four foundations and eight columns, with all cards dealt face u
 
 **Tapping** moves the card, and everything on top of it, to the first of these that is legal: a foundation, an occupied column, a free cell, an empty column.
 
+**Dragging** lifts a card and the ordered run on top of it. On release the run goes to the legal pile it covers most, as long as it covers at least a quarter of a card there. Otherwise it springs back.
+
 **Deal numbers** use the shuffle shared by many FreeCell programs, so deal 1 here is deal 1 elsewhere. New games pick from 1 to 32,000, leaving out 11,982, the only one of those known to be unsolvable.

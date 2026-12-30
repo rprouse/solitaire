@@ -7,6 +7,9 @@ interface Ruleset {
 
     fun isLegal(state: GameState, move: Move): Boolean
 
+    /** Whether the top [count] cards of [from] may be lifted together, wherever they end up. */
+    fun canPickUp(state: GameState, from: PileId, count: Int): Boolean
+
     fun isWon(state: GameState): Boolean
 
     /** The most useful legal move for the top [count] cards of [from], or null if there is none. */

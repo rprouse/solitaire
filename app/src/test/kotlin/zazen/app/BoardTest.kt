@@ -4,63 +4,200 @@ import android.graphics.Bitmap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import zazen.engine.Card
 import zazen.engine.FreeCell
 import zazen.engine.GameSession
+import zazen.engine.GameState
+import zazen.engine.PileId
+import zazen.engine.PileKind.FREE_CELL
+import zazen.engine.PileKind.TABLEAU
+import zazen.engine.Suit.DIAMONDS
+import zazen.engine.Suit.HEARTS
+import zazen.engine.Suit.SPADES
 
 @RunWith(RobolectricTestRunner::class)
 class BoardTest {
     @get:Rule
     val compose = createComposeRule()
 
+    private var session by mutableStateOf(GameSession(FreeCell, dealNumber = 1))
+
     @Test
     fun `tapping a card moves it and undo brings it back`() {
-        var session by mutableStateOf(GameSession(FreeCell, dealNumber = 1))
-        compose.setContent {
-            ZazenTheme {
-                Board(
-                    session.state,
-                    onCardTap = { pile, count ->
-                        val move = FreeCell.suggestMove(session.state, pile, count)
-                        session = move?.let(session::play) ?: session
-                    },
-                )
-            }
-        }
-        // The top card of the first column in deal 1.
-        val card = compose.onNodeWithContentDescription("6 of spades", useUnmergedTree = true)
-        val start = card.getUnclippedBoundsInRoot()
+        showBoard()
+        val start = center(SIX_OF_SPADES)
 
-        card.performClick()
+        node(SIX_OF_SPADES).performClick()
         compose.waitForIdle()
-        assertNotEquals(start, card.getUnclippedBoundsInRoot())
+        assertNotEquals(start, center(SIX_OF_SPADES))
         assertEquals(1, session.moveCount)
 
         session = session.undo()
         compose.waitForIdle()
-        assertEquals(start, card.getUnclippedBoundsInRoot())
+        assertEquals(start, center(SIX_OF_SPADES))
+    }
+
+    @Test
+    fun `dragging a card moves it to the pile under it`() {
+        showBoard()
+        // Tapping would choose the first free cell, so the third proves the drop counted.
+        val cell = PileId(FREE_CELL, 2)
+        val target = compose.runOnIdle { layout().pileOrigin(cell) + cardCenter() }
+
+        dragTo(center(SIX_OF_SPADES), target)
+        release()
+
+        assertEquals(listOf(Card(6, SPADES)), session.state[cell])
+        assertNear(target, center(SIX_OF_SPADES))
+    }
+
+    @Test
+    fun `an illegal drop springs back`() {
+        showBoard()
+        val start = center(SIX_OF_SPADES)
+
+        dragTo(start, center("9 of clubs"))
+        assertNear(center("9 of clubs"), center(SIX_OF_SPADES))
+        release()
+
+        assertEquals(0, session.moveCount)
+        assertNear(start, center(SIX_OF_SPADES))
+    }
+
+    @Test
+    fun `a run is dragged together`() {
+        session = GameSession(
+            FreeCell,
+            dealNumber = 0,
+            state = table(
+                listOf(Card(9, HEARTS), Card(8, SPADES), Card(7, DIAMONDS)),
+                listOf(Card(9, DIAMONDS)),
+            ),
+        )
+        showBoard()
+        val lead = center("8 of spades")
+        val spacing = center("7 of diamonds") - lead
+        // Grab the strip of the lead card that its follower leaves showing.
+        val grab = Offset(0f, -cardCenter().y * 0.8f)
+
+        dragTo(lead + grab, center("9 of diamonds") + grab)
+        assertNear(spacing, center("7 of diamonds") - center("8 of spades"))
+        release()
+
+        assertEquals(
+            listOf(Card(9, DIAMONDS), Card(8, SPADES), Card(7, DIAMONDS)),
+            session.state[PileId(TABLEAU, 1)],
+        )
+        assertEquals(1, session.moveCount)
+    }
+
+    @Test
+    fun `a change to the table ends the drag`() {
+        showBoard()
+        node(SIX_OF_SPADES).performClick()
+        compose.waitForIdle()
+        val start = center("9 of clubs")
+
+        dragTo(start, compose.runOnIdle { layout().pileOrigin(PileId(FREE_CELL, 2)) + cardCenter() })
+        session = session.undo()
+        compose.waitForIdle()
+        release()
+
+        assertEquals(0, session.moveCount)
+        assertNear(start, center("9 of clubs"))
     }
 
     /** Saves build/screenshots/board.png for a quick look without a device. */
     @Test
     fun `board renders`() {
         compose.setContent { ZazenTheme { GameScreen() } }
-        val file = File("build/screenshots/board.png").apply { parentFile?.mkdirs() }
+        screenshot("board")
+    }
+
+    /** Saves build/screenshots/drag.png, showing a held card. */
+    @Test
+    fun `held card renders`() {
+        showBoard()
+        dragTo(center(SIX_OF_SPADES), center("2 of hearts") + cardCenter())
+        screenshot("drag")
+        release()
+    }
+
+    private fun showBoard() {
+        compose.setContent {
+            ZazenTheme {
+                Board(
+                    session,
+                    onCardTap = { pile, count ->
+                        FreeCell.suggestMove(session.state, pile, count)
+                            ?.let { session = session.play(it) ?: session }
+                    },
+                    onMove = { session = session.play(it) ?: session },
+                )
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    private fun node(card: String) = compose.onNodeWithContentDescription(card, useUnmergedTree = true)
+
+    private fun center(card: String): Offset = node(card).fetchSemanticsNode().boundsInRoot.center
+
+    private fun layout(): BoardLayout {
+        val size = compose.onRoot().fetchSemanticsNode().size
+        return BoardLayout(Size(size.width.toFloat(), size.height.toFloat()))
+    }
+
+    private fun cardCenter(): Offset = layout().cardSize.let { Offset(it.width / 2, it.height / 2) }
+
+    private fun dragTo(from: Offset, to: Offset) {
+        compose.onRoot().performTouchInput {
+            down(from)
+            for (step in 1..10) moveTo(from + (to - from) * (step / 10f))
+        }
+        compose.waitForIdle()
+    }
+
+    private fun release() {
+        compose.onRoot().performTouchInput { up() }
+        compose.waitForIdle()
+    }
+
+    private fun screenshot(name: String) {
+        val file = File("build/screenshots/$name.png").apply { parentFile?.mkdirs() }
         file.outputStream().use {
             compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
         }
+    }
+
+    /** Allows for touch slop, which the finger covers before a drag begins. */
+    private fun assertNear(expected: Offset, actual: Offset) =
+        assertTrue("expected $expected but was $actual", (expected - actual).getDistance() < 60f)
+
+    private fun table(vararg columns: List<Card>) = GameState(
+        FreeCell.deal(1).piles.mapValues { (pile, _) ->
+            if (pile.kind == TABLEAU) columns.getOrElse(pile.index) { emptyList() } else emptyList()
+        },
+    )
+
+    private companion object {
+        const val SIX_OF_SPADES = "6 of spades"
     }
 }

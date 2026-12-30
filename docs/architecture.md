@@ -23,6 +23,8 @@ Solitaire is an animated UI more than a game: 52 mostly static cards that respon
 
 Moves, undo and new deals therefore share one animation path. This depends on cards being children of the board and not of their piles: a card keeps its identity when it changes pile.
 
+Dragging writes to those same positions directly. On release the cards simply spring from wherever they are: to a new pile if the move was legal, or back home if not. If the game state changes mid-drag, for example through undo, the drag is dropped.
+
 Animated positions are read inside `graphicsLayer`, so a moving card is redrawn without being recomposed.
 
 ## Adding a game

@@ -94,6 +94,17 @@ class FreeCellTest {
     }
 
     @Test
+    fun `only ordered runs outside the foundations can be picked up`() {
+        val state = table("9C 8D 7S", "9H 8C 8D", free = "KC", home = "AH")
+        assertTrue(FreeCell.canPickUp(state, column(0), 3))
+        assertTrue(FreeCell.canPickUp(state, cell(0), 1))
+        assertFalse(FreeCell.canPickUp(state, column(1), 2), "not a run")
+        assertFalse(FreeCell.canPickUp(state, column(0), 4), "too many")
+        assertFalse(FreeCell.canPickUp(state, column(2), 1), "empty column")
+        assertFalse(FreeCell.canPickUp(state, FreeCell.foundation(Suit.HEARTS), 1))
+    }
+
+    @Test
     fun `suggestion prefers foundation then column then free cell`() {
         assertEquals(
             FreeCell.foundation(Suit.HEARTS),

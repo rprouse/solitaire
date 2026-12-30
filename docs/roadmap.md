@@ -8,7 +8,7 @@
 
 ## 2. FreeCell worth playing daily
 
-- Drag and drop, with cards lifting under the finger and springing to where they land
+- Drag and drop, with cards lifting under the finger and springing to where they land (done)
 - Feedback when a tapped card can't move
 - Staggered animation for deals, runs and automatic moves
 - Save the game in progress, so it survives the app being closed
