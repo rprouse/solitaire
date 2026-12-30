@@ -38,7 +38,7 @@ import zazen.engine.GameSession
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GameScreen(viewModel: GameViewModel, onStatistics: () -> Unit, onSettings: () -> Unit) {
+fun GameScreen(viewModel: GameViewModel, onOpen: (Screen) -> Unit) {
     val session = viewModel.session
     val haptics = LocalHapticFeedback.current
     var showStuck by remember(session) { mutableStateOf(false) }
@@ -80,7 +80,7 @@ fun GameScreen(viewModel: GameViewModel, onStatistics: () -> Unit, onSettings: (
                     ) {
                         Text(stringResource(R.string.new_game))
                     }
-                    OverflowMenu(onStatistics, onSettings)
+                    OverflowMenu(onOpen)
                 },
             )
         },
@@ -145,16 +145,24 @@ private fun WinMessage(session: GameSession, onNewDeal: () -> Unit, modifier: Mo
     }
 }
 
+private val menuItems = listOf(
+    R.string.statistics to Screen.STATISTICS,
+    R.string.settings to Screen.SETTINGS,
+    R.string.how_to_play to Screen.HELP,
+    R.string.about to Screen.ABOUT,
+)
+
 @Composable
-private fun OverflowMenu(onStatistics: () -> Unit, onSettings: () -> Unit) {
+private fun OverflowMenu(onOpen: (Screen) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) {
             Icon(painterResource(R.drawable.ic_more), stringResource(R.string.menu))
         }
         DropdownMenu(open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(text = { Text(stringResource(R.string.statistics)) }, onClick = onStatistics)
-            DropdownMenuItem(text = { Text(stringResource(R.string.settings)) }, onClick = onSettings)
+            for ((label, screen) in menuItems) {
+                DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = { onOpen(screen) })
+            }
         }
     }
 }

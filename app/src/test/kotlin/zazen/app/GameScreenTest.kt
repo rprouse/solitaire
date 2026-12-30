@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import java.io.File
 import java.util.PriorityQueue
 import kotlin.random.Random
@@ -149,6 +150,37 @@ class GameScreenTest {
         compose.onNodeWithContentDescription("Back").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("New").assertIsDisplayed()
+    }
+
+    @Test
+    fun `help is reached from the menu`() {
+        show()
+        openFromMenu("How to play")
+        compose.onNodeWithText("The goal").assertIsDisplayed()
+        screenshot("help", compose.onRoot())
+        compose.onNodeWithText("A tip").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `about shows the version and both licences`() {
+        show()
+        openFromMenu("About")
+        compose.onNodeWithText("Version 0.1.0").assertIsDisplayed()
+        screenshot("about", compose.onRoot())
+
+        for ((row, phrase) in listOf("Licence" to "Permission is hereby granted", "Open source libraries" to "Grant of Patent License")) {
+            click(row)
+            compose.onNodeWithText(phrase, substring = true).performScrollTo().assertIsDisplayed()
+            compose.onNodeWithContentDescription("Back").performClick()
+            compose.waitForIdle()
+            compose.onNodeWithText("Version 0.1.0").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `the licence in the app matches the repository`() {
+        val shown = application.resources.openRawResource(R.raw.license_mit).bufferedReader().readLines()
+        assertEquals(File("../LICENSE").readLines(), shown)
     }
 
     @Test

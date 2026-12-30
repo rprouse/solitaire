@@ -20,6 +20,32 @@
     <string name="current_streak">Current streak</string>
     <string name="best_streak">Best streak</string>
     <string name="statistics_note">A game counts as lost if you leave it for a new deal after making a move. Restarting a deal doesn\'t count.</string>
+    <string name="how_to_play">How to play</string>
+    <string name="help_goal_title">The goal</string>
+    <string name="help_goal">Move all 52 cards to the four foundations at the top right. Each foundation takes one suit, in order from the ace up to the king.</string>
+    <string name="help_table_title">The table</string>
+    <string name="help_table">All the cards are dealt face up in eight columns. The four free cells at the top left each hold any one card for as long as you like.</string>
+    <string name="help_moves_title">Moving cards</string>
+    <string name="help_moves">Only the last card in a column, or a card in a free cell, can move. In a column, it goes on a card one higher and of the other colour: a red 6 goes on a black 7. An empty column takes any card.</string>
+    <string name="help_runs_title">Moving several cards</string>
+    <string name="help_runs">Cards already in order, with colours alternating, can move together. The more free cells and columns you have empty, the more cards you can move at once. With nothing empty, you can only move one.</string>
+    <string name="help_controls_title">Tap or drag</string>
+    <string name="help_controls">Tap a card to send it to the best place it can go, or drag it where you want. A gold outline shows where a dragged card will land. A tapped card that can\'t move shakes.</string>
+    <string name="help_auto_title">Automatic moves</string>
+    <string name="help_auto">Cards you can\'t need any more go to the foundations by themselves. You can turn this off in the settings. Undo takes them back along with your own move.</string>
+    <string name="help_tip_title">A tip</string>
+    <string name="help_tip">Free the aces and twos early, and try to keep free cells empty. An empty column is worth even more than an empty cell.</string>
+    <string name="about">About</string>
+    <string name="version">Version %1$s</string>
+    <string name="about_app">A calm solitaire game with no ads, tracking or purchases.</string>
+    <string name="source_code">Source code</string>
+    <string name="source_url" translatable="false">https://github.com/rprouse/solitaire</string>
+    <string name="licence">Licence</string>
+    <string name="licence_summary">© 2026 Rob Prouse. Free and open source under the MIT License.</string>
+    <string name="libraries">Open source libraries</string>
+    <string name="libraries_summary">AndroidX and Jetpack Compose, © The Android Open Source Project. Kotlin and its coroutines and serialization libraries, © JetBrains s.r.o. and contributors. Guava, © The Guava Authors. JSpecify, © The JSpecify Authors. All under the Apache License 2.0.</string>
+    <string name="mit_license" translatable="false">MIT License</string>
+    <string name="apache_license" translatable="false">Apache License 2.0</string>
     <string name="new_game">New</string>
     <string name="abandon_title">Leave this game?</string>
     <string name="abandon_message">A new deal counts this one as a loss. Restarting it doesn\'t.</string>

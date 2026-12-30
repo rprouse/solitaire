@@ -25,23 +25,25 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 
-private enum class Screen { GAME, STATISTICS, SETTINGS }
+enum class Screen { GAME, STATISTICS, SETTINGS, HELP, ABOUT, MIT_LICENSE, APACHE_LICENSE }
+
+private val Screen.parent
+    get() = when (this) {
+        Screen.MIT_LICENSE, Screen.APACHE_LICENSE -> Screen.ABOUT
+        else -> Screen.GAME
+    }
 
 /** The whole app: the game, and the screens reached from its menu. */
 @Composable
 fun ZazenApp(viewModel: GameViewModel = viewModel()) {
     var screen by rememberSaveable { mutableStateOf(Screen.GAME) }
-    val back = { screen = Screen.GAME }
+    val back = { screen = screen.parent }
     BackHandler(enabled = screen != Screen.GAME, onBack = back)
 
     val haptics = if (viewModel.haptics) LocalHapticFeedback.current else NoHaptics
     CompositionLocalProvider(LocalHapticFeedback provides haptics) {
         when (screen) {
-            Screen.GAME -> GameScreen(
-                viewModel,
-                onStatistics = { screen = Screen.STATISTICS },
-                onSettings = { screen = Screen.SETTINGS },
-            )
+            Screen.GAME -> GameScreen(viewModel, onOpen = { screen = it })
             Screen.STATISTICS -> StatisticsScreen(viewModel.statistics, back)
             Screen.SETTINGS -> SettingsScreen(
                 autoMoves = viewModel.autoMoves,
@@ -50,6 +52,15 @@ fun ZazenApp(viewModel: GameViewModel = viewModel()) {
                 onHapticsChange = viewModel::changeHaptics,
                 onBack = back,
             )
+            Screen.HELP -> HelpScreen(back)
+            Screen.ABOUT -> AboutScreen(
+                onMitLicense = { screen = Screen.MIT_LICENSE },
+                onApacheLicense = { screen = Screen.APACHE_LICENSE },
+                onBack = back,
+            )
+            Screen.MIT_LICENSE -> LicenseScreen(stringResource(R.string.mit_license), R.raw.license_mit, back)
+            Screen.APACHE_LICENSE ->
+                LicenseScreen(stringResource(R.string.apache_license), R.raw.license_apache, back)
         }
     }
 }

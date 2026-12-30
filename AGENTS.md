@@ -29,4 +29,6 @@ Zazen Solitaire: an MIT-licensed, Android-only solitaire app in Kotlin and Jetpa
 
 ## Licensing
 
+The About screen credits every library that ships. When adding a dependency, check its licence and those it brings in with `./gradlew :app:dependencies --configuration releaseRuntimeClasspath`, and update `libraries_summary` in `strings.xml`.
+
 Everything shipped must be compatible with MIT. Don't add GPL or LGPL card art, fonts or sounds. Don't use Microsoft names or branding in the app or store listing.

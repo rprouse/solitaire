@@ -39,8 +39,8 @@ What the app needs to be feature complete. Version 1.0 is a polished FreeCell; o
 - [ ] Table colour themes
 - [x] Statistics: played, won, win rate, current and best streak
 - [ ] Move count and optional timer during play
-- [ ] How to play
-- [ ] About screen: version, licence, source link and third-party notices
+- [x] How to play
+- [x] About screen: version, licence, source link and third-party notices
 
 ## 1.0: quality
 
