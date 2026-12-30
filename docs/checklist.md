@@ -21,6 +21,7 @@ What the app needs to be feature complete. Version 1.0 is a polished FreeCell; o
 - [x] Say when no moves are left, and offer undo or restart
 - [x] Finish automatically once the rest of the game is only moves to the foundations
 - [x] Highlight the pile a dragged card would land on
+- [x] Hints that lead to a win, or say when the game can no longer be won
 
 ## 1.0: look and feel
 
@@ -70,9 +71,7 @@ What the app needs to be feature complete. Version 1.0 is a polished FreeCell; o
 
 ## Maybe
 
-- [ ] Hints
 - [ ] Timer
-- [ ] Solver, to check that a deal can be won from the current position
 - [ ] Sound effects
 - [ ] Landing and win effects driven by drag velocity
 - [ ] Back up statistics to a file

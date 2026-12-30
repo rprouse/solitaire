@@ -17,6 +17,7 @@ private val sections = listOf(
     R.string.help_moves_title to R.string.help_moves,
     R.string.help_runs_title to R.string.help_runs,
     R.string.help_controls_title to R.string.help_controls,
+    R.string.help_hint_title to R.string.help_hint,
     R.string.help_auto_title to R.string.help_auto,
     R.string.help_tip_title to R.string.help_tip,
 )

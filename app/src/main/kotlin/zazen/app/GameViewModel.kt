@@ -6,12 +6,35 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import zazen.engine.FreeCell
+import zazen.engine.FreeCellSolver
 import zazen.engine.GameSession
+import zazen.engine.GameState
 import zazen.engine.Move
 import zazen.engine.PileId
 import zazen.engine.SavedGame
+import zazen.engine.Solution
 import zazen.engine.Statistics
+
+/** The answer to a request for a hint. */
+sealed interface Hint {
+    /** Still being worked out. */
+    data object Thinking : Hint
+
+    data class Play(val move: Move) : Hint
+
+    /** The game can't be won from here. */
+    data object Unwinnable : Hint
+
+    /** No way to win was found in reasonable time, though there may be one. */
+    data object Unknown : Hint
+}
 
 /**
  * Holds the game being played, the statistics and the settings, and saves them after every
@@ -48,6 +71,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
      */
     var celebrated by mutableStateOf(session.isWon)
         private set
+
+    /** The hint for the current position, if one was asked for. Any change to the game clears it. */
+    var hint by mutableStateOf<Hint?>(null)
+        private set
+
+    private var search: Job? = null
+
+    /**
+     * The next move for each position on the way to a win. Hints keep to one plan while the
+     * player does, as a fresh one each time could go round in circles.
+     */
+    private var plan: Map<GameState, Move> = emptyMap()
 
     /** Whether a move has been made in this deal, even if since undone or restarted. */
     private var started = prefs.getBoolean(KEY_STARTED, session.canUndo || session.canRedo)
@@ -93,6 +128,35 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         return true
     }
 
+    /** Works out [hint] in the background. */
+    fun askForHint() {
+        if (session.isWon || hint == Hint.Thinking) return
+        val state = session.state
+        plan[state]?.let {
+            hint = Hint.Play(it)
+            return
+        }
+        hint = Hint.Thinking
+        search = viewModelScope.launch {
+            val solution = withContext(Dispatchers.Default) {
+                FreeCellSolver.solve(state, keepGoing = { isActive })
+            }
+            hint = when (solution) {
+                is Solution.Winnable -> {
+                    plan = solution.plan
+                    Hint.Play(plan.getValue(state))
+                }
+                Solution.Unwinnable -> Hint.Unwinnable
+                Solution.Unknown -> Hint.Unknown
+            }
+        }
+    }
+
+    fun dismissHint() {
+        search?.cancel()
+        hint = null
+    }
+
     fun celebrate() {
         celebrated = true
     }
@@ -113,6 +177,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun update(next: GameSession) {
+        dismissHint()
         session = next
         celebrated = false
         save()

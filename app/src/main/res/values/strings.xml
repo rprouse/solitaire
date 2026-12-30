@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Zazen Solitaire</string>
-    <string name="deal_title">FreeCell #%1$d</string>
+    <string name="deal_title">Deal %1$d</string>
     <string name="undo">Undo</string>
     <string name="redo">Redo</string>
+    <string name="hint">Hint</string>
     <string name="menu">Menu</string>
     <string name="back">Back</string>
     <string name="settings">Settings</string>
@@ -32,6 +33,8 @@
     <string name="help_runs">Cards already in order, with colours alternating, can move together. The more free cells and columns you have empty, the more cards you can move at once. With nothing empty, you can only move one.</string>
     <string name="help_controls_title">Tap or drag</string>
     <string name="help_controls">Tap a card to send it to the best place it can go, or drag it where you want. A pink outline shows where a dragged card will land. A tapped card that can\'t move shakes.</string>
+    <string name="help_hint_title">Hints</string>
+    <string name="help_hint">Tap the light bulb to see a move that leads to a win: a pink outline marks what to move and where. If the game can no longer be won, it tells you so. Hints are free and don\'t affect your statistics.</string>
     <string name="help_auto_title">Automatic moves</string>
     <string name="help_auto">Cards you can\'t need any more go to the foundations by themselves. You can turn this off in the settings. Undo takes them back along with your own move.</string>
     <string name="help_tip_title">A tip</string>
@@ -55,6 +58,11 @@
     <string name="cancel">Cancel</string>
     <string name="stuck_title">No moves left</string>
     <string name="stuck_message">Undo to try another way, or start again.</string>
+    <string name="unwinnable_title">This can\'t be won from here</string>
+    <string name="unwinnable_message">Undo a few moves and ask again, or start again.</string>
+    <string name="no_hint_title">No hint found</string>
+    <string name="no_hint_message">This position is a hard one. It may still be possible to win.</string>
+    <string name="ok">OK</string>
     <string name="won_title">Solved</string>
     <string name="card_description">%1$s of %2$s</string>
     <plurals name="moves">

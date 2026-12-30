@@ -20,7 +20,9 @@ Four free cells, four foundations and eight columns, with all cards dealt face u
 
 **Dragging** lifts a card and the ordered run on top of it. On release the run goes to the legal pile it covers most, as long as it covers at least a quarter of a card there. Otherwise it springs back.
 
-**Running out of moves** means exactly that: no card can legally go anywhere. A game can be unwinnable well before then, which only a solver could tell.
+**Running out of moves** means exactly that: no card can legally go anywhere. A game can be unwinnable well before then, which asking for a hint will tell.
+
+**Hints** show the next move of a way to win that the solver has found. It isn't always the shortest way. If every line of play has been tried and none wins, the hint says so instead. The game never volunteers this, as it would give away that the last move was a mistake. Hints don't affect the statistics.
 
 **Wins and losses.** A deal counts as lost when the player leaves it for a new one after making a move, even if that move was undone. Restarting isn't a loss, and a deal counts once however often it is restarted.
 

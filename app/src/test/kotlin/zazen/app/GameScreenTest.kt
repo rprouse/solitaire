@@ -13,12 +13,12 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import java.io.File
-import java.util.PriorityQueue
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -30,15 +30,14 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import zazen.engine.Card
 import zazen.engine.FreeCell
+import zazen.engine.FreeCellSolver
 import zazen.engine.GameSession
 import zazen.engine.Move
 import zazen.engine.PileId
-import zazen.engine.PileKind.FOUNDATION
-import zazen.engine.PileKind.FREE_CELL
 import zazen.engine.PileKind.TABLEAU
 import zazen.engine.SavedGame
+import zazen.engine.Solution
 import zazen.engine.Statistics
 
 @RunWith(RobolectricTestRunner::class)
@@ -196,6 +195,8 @@ class GameScreenTest {
         compose.onNodeWithContentDescription("Back").performClick()
         compose.waitForIdle()
         screenshot("board-light", compose.onRoot())
+        askForHint(viewModel)
+        screenshot("hint-light", compose.onRoot())
     }
 
     @Test
@@ -265,6 +266,62 @@ class GameScreenTest {
         assertEquals(before, viewModel.session)
     }
 
+    @Test
+    fun `a hint outlines a move until the game changes`() {
+        show()
+        askForHint(viewModel)
+        val move = (viewModel.hint as Hint.Play).move
+        compose.onNodeWithTag(HINT_FROM_TAG).assertIsDisplayed()
+        compose.onNodeWithTag(HINT_TO_TAG).assertIsDisplayed()
+        screenshot("hint", compose.onRoot())
+
+        viewModel.play(move)
+        compose.waitForIdle()
+        assertEquals(1, viewModel.session.moveCount)
+        compose.onNodeWithTag(HINT_FROM_TAG).assertDoesNotExist()
+        compose.onNodeWithTag(HINT_TO_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h740dp-xxhdpi")
+    fun `following hints wins, on a narrow phone too`() {
+        application.getSharedPreferences("game", Context.MODE_PRIVATE)
+            .edit().putString("session", SavedGame.encode(GameSession(FreeCell, dealNumber = 31_465))).commit()
+        val viewModel = GameViewModel(application)
+        setApp(viewModel)
+        compose.waitForIdle()
+        screenshot("board-narrow", compose.onRoot())
+        while (!viewModel.session.isWon) {
+            askForHint(viewModel)
+            viewModel.play((viewModel.hint as Hint.Play).move)
+        }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Hint").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `asking for a hint in a lost game says so`() {
+        val viewModel = showOneMoveBefore(stuckGame())
+        val before = viewModel.session
+        askForHint(viewModel)
+        compose.onNodeWithText(UNWINNABLE_TITLE).assertIsDisplayed()
+        screenshot("unwinnable", compose.onNode(isDialog()))
+
+        click("Undo")
+        compose.onNodeWithText(UNWINNABLE_TITLE).assertDoesNotExist()
+        assertEquals(before.undo(), viewModel.session)
+    }
+
+    /** The search runs on another thread, which the test clock doesn't wait for. */
+    private fun askForHint(viewModel: GameViewModel) {
+        compose.onNodeWithContentDescription("Hint").performClick()
+        compose.waitUntil(timeoutMillis = 20_000) {
+            compose.waitForIdle()
+            viewModel.hint != null && viewModel.hint != Hint.Thinking
+        }
+        compose.waitForIdle()
+    }
+
     /** Goes through a save, so that the game is only ever reached by real moves. */
     private fun showOneMoveBefore(ending: GameSession): GameViewModel {
         application.getSharedPreferences("game", Context.MODE_PRIVATE)
@@ -287,36 +344,10 @@ class GameScreenTest {
         }.take(300).firstOrNull { it.isStuck }
     }
 
-    /** Solves a deal by best-first search, preferring tables with more cards home and fewer buried low cards. */
     private fun solvedGame(): GameSession {
-        val seen = HashSet<Set<List<Card>>>()
-        val queue = PriorityQueue<Pair<Int, GameSession>>(compareBy { it.first })
-        queue += 0 to GameSession(FreeCell, dealNumber = 1)
-        while (queue.isNotEmpty() && seen.size < 200_000) {
-            val session = queue.poll()!!.second
-            if (session.isWon) return session
-            val piles = session.state.piles
-            for ((from, cards) in piles) {
-                for (count in 1..cards.size) {
-                    if (!FreeCell.canPickUp(session.state, from, count)) break
-                    for (to in piles.keys) {
-                        val next = session.play(Move(from, to, count)) ?: continue
-                        if (seen.add(next.state.piles.values.toSet())) queue += score(next) to next
-                    }
-                }
-            }
-        }
-        error("No solution found")
-    }
-
-    private fun score(session: GameSession): Int {
-        val state = session.state
-        val home = state.pilesOf(FOUNDATION).values.sumOf { it.size }
-        val inCells = state.pilesOf(FREE_CELL).values.count { it.isNotEmpty() }
-        val buried = state.pilesOf(TABLEAU).values.sumOf { column ->
-            column.indices.count { i -> column.drop(i + 1).any { it.rank > column[i].rank } }
-        }
-        return buried * 2 + inCells * 2 - home * 3
+        val start = GameSession(FreeCell, dealNumber = 1)
+        val plan = (FreeCellSolver.solve(start.state) as Solution.Winnable).plan
+        return generateSequence(start) { it.play(plan.getValue(it.state)) }.first { it.isWon }
     }
 
     private fun playAndAsk() {
@@ -361,5 +392,6 @@ class GameScreenTest {
     private companion object {
         const val TITLE = "Leave this game?"
         const val STUCK_TITLE = "No moves left"
+        const val UNWINNABLE_TITLE = "This can't be won from here"
     }
 }

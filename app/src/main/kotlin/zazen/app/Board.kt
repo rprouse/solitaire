@@ -59,11 +59,13 @@ import zazen.engine.Suit
 private const val MOVING_Z = 100f
 private const val HELD_Z = 200f
 
-/** The drop highlight sits above resting cards, but below anything in motion. */
+/** Highlights sit above resting cards, but below anything in motion. */
 private const val HIGHLIGHT_Z = 50f
 
-/** Lets tests find the highlight. */
+/** Let tests find the highlights. */
 const val DROP_TARGET_TAG = "drop target"
+const val HINT_FROM_TAG = "hint from"
+const val HINT_TO_TAG = "hint to"
 
 private val FLIGHT = spring<Offset>(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)
 
@@ -84,6 +86,8 @@ private typealias CardPosition = Animatable<Offset, AnimationVector2D>
  *
  * [onCardTap] returns whether the card could move; if not, the card shakes.
  *
+ * [hint] is outlined: the cards to move and where to put them.
+ *
  * Giving [ringContent] gathers the cards of a won game into a ring around it.
  */
 @Composable
@@ -92,6 +96,7 @@ fun Board(
     onCardTap: (PileId, Int) -> Boolean,
     onMove: (Move) -> Unit,
     modifier: Modifier = Modifier,
+    hint: Move? = null,
     ringContent: (@Composable () -> Unit)? = null,
 ) {
     val state = session.state
@@ -159,9 +164,21 @@ fun Board(
             }
         }
 
-        target?.let { pile ->
+        fun landingPlace(pile: PileId): Offset {
             val size = state[pile].size
-            DropHighlight(layout.cardPosition(pile, maxOf(size - 1, 0), size), cardSize)
+            return layout.cardPosition(pile, maxOf(size - 1, 0), size)
+        }
+
+        target?.let { Highlight(landingPlace(it), cardSize, DROP_TARGET_TAG) }
+
+        // Out of the way during a drag, which has a highlight of its own.
+        if (hint != null && drag == null) {
+            val size = state[hint.from].size
+            val first = layout.cardPosition(hint.from, size - hint.count, size)
+            val last = layout.cardPosition(hint.from, size - 1, size)
+            val fan = with(LocalDensity.current) { (last.y - first.y).toDp() }
+            Highlight(first, cardSize.copy(height = cardSize.height + fan), HINT_FROM_TAG)
+            Highlight(landingPlace(hint.to), cardSize, HINT_TO_TAG)
         }
 
         placed.forEach { item ->
@@ -351,19 +368,19 @@ private fun AnimatedCard(
     }
 }
 
-/** Marks where the held cards would land. */
+/** Outlines a card, a run or an empty slot. */
 @Composable
-private fun DropHighlight(position: Offset, cardSize: DpSize) {
+private fun Highlight(position: Offset, size: DpSize, tag: String) {
     Box(
         Modifier
             .zIndex(HIGHLIGHT_Z)
-            .size(cardSize)
+            .size(size)
             .graphicsLayer {
                 translationX = position.x
                 translationY = position.y
             }
-            .testTag(DROP_TARGET_TAG)
-            .border(3.dp, LocalTableColors.current.dropHighlight, RoundedCornerShape(cardSize.width * 0.1f)),
+            .testTag(tag)
+            .border(3.dp, LocalTableColors.current.highlight, RoundedCornerShape(size.width * 0.1f)),
     )
 }
 

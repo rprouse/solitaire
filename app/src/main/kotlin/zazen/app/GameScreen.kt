@@ -1,5 +1,6 @@
 package zazen.app
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -70,6 +71,9 @@ fun GameScreen(viewModel: GameViewModel, onOpen: (Screen) -> Unit) {
             }
         },
         actions = {
+            IconButton(onClick = viewModel::askForHint, enabled = !session.isWon && viewModel.hint != Hint.Thinking) {
+                Icon(painterResource(R.drawable.ic_hint), stringResource(R.string.hint))
+            }
             IconButton(onClick = viewModel::undo, enabled = session.canUndo && !session.isWon) {
                 Icon(painterResource(R.drawable.ic_undo), stringResource(R.string.undo))
             }
@@ -96,6 +100,7 @@ fun GameScreen(viewModel: GameViewModel, onOpen: (Screen) -> Unit) {
             viewModel::onCardTapped,
             viewModel::play,
             Modifier.padding(padding),
+            hint = (viewModel.hint as? Hint.Play)?.move,
             ringContent = if (!viewModel.celebrated) null else {
                 {
                     if (messageVisible) {
@@ -122,11 +127,33 @@ fun GameScreen(viewModel: GameViewModel, onOpen: (Screen) -> Unit) {
 
     if (showStuck) {
         StuckDialog(
+            title = R.string.stuck_title,
+            message = R.string.stuck_message,
             onUndo = viewModel::undo,
             onRestart = viewModel::restart,
             onNewDeal = viewModel::newGame,
             onDismiss = { showStuck = false },
         )
+    }
+
+    when (viewModel.hint) {
+        Hint.Unwinnable -> StuckDialog(
+            title = R.string.unwinnable_title,
+            message = R.string.unwinnable_message,
+            onUndo = viewModel::undo,
+            onRestart = viewModel::restart,
+            onNewDeal = viewModel::newGame,
+            onDismiss = viewModel::dismissHint,
+        )
+        Hint.Unknown -> AlertDialog(
+            onDismissRequest = viewModel::dismissHint,
+            title = { Text(stringResource(R.string.no_hint_title)) },
+            text = { Text(stringResource(R.string.no_hint_message)) },
+            confirmButton = {
+                TextButton(onClick = viewModel::dismissHint) { Text(stringResource(R.string.ok)) }
+            },
+        )
+        is Hint.Play, Hint.Thinking, null -> Unit
     }
 }
 
@@ -190,11 +217,18 @@ private fun AbandonDialog(onNewDeal: () -> Unit, onRestart: () -> Unit, onCancel
 
 /** Can be dismissed, to look over the table and undo from there. */
 @Composable
-private fun StuckDialog(onUndo: () -> Unit, onRestart: () -> Unit, onNewDeal: () -> Unit, onDismiss: () -> Unit) {
+private fun StuckDialog(
+    @StringRes title: Int,
+    @StringRes message: Int,
+    onUndo: () -> Unit,
+    onRestart: () -> Unit,
+    onNewDeal: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.stuck_title)) },
-        text = { Text(stringResource(R.string.stuck_message)) },
+        title = { Text(stringResource(title)) },
+        text = { Text(stringResource(message)) },
         confirmButton = {
             TextButton(onClick = onUndo) { Text(stringResource(R.string.undo)) }
         },
