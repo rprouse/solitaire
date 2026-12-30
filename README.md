@@ -23,6 +23,7 @@ On Windows, use `.\gradlew` in PowerShell.
 - [Architecture](docs/architecture.md)
 - [FreeCell rules](docs/freecell.md)
 - [Roadmap](docs/roadmap.md)
+- [Feature checklist](docs/checklist.md)
 
 ## License
 
