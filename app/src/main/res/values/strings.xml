@@ -3,6 +3,7 @@
     <string name="app_name">Zazen Solitaire</string>
     <string name="deal_title">FreeCell #%1$d</string>
     <string name="undo">Undo</string>
+    <string name="redo">Redo</string>
     <string name="new_game">New</string>
     <string name="abandon_title">Leave this game?</string>
     <string name="abandon_message">You can start a new deal, or play this one again from the beginning.</string>

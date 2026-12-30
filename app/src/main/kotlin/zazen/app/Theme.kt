@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Color
 /** Keep in step with res/values/colors.xml, which paints the window before Compose starts. */
 val TableColor = Color(0xFF24403A)
 val SlotColor = Color(0x33F4EFE3)
+val HighlightColor = Color(0xFFE3B34C)
 val CardColor = Color(0xFFFBF8F1)
 val CardEdgeColor = Color(0xFFB9B3A5)
 val RedSuitColor = Color(0xFFB3352B)

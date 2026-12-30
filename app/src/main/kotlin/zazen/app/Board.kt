@@ -37,6 +37,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -54,6 +55,14 @@ import zazen.engine.Suit
 /** Lifts moving cards above every resting card, and held cards above those. */
 private const val MOVING_Z = 100f
 private const val HELD_Z = 200f
+
+/** The drop highlight sits above resting cards, but below anything in motion. */
+private const val HIGHLIGHT_Z = 50f
+
+/** Lets tests find the highlight. */
+const val DROP_TARGET_TAG = "drop target"
+
+private val FLIGHT = spring<Offset>(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)
 
 /** Side to side and back to rest, as a fraction of the card's width. */
 private val SHAKE = keyframes {
@@ -99,6 +108,7 @@ fun Board(
         }
         // Any change to the table ends a drag, as the held cards may no longer be there.
         var drag by remember(state, layout) { mutableStateOf<Drag?>(null) }
+        var target by remember(state, layout) { mutableStateOf<PileId?>(null) }
         val scope = rememberCoroutineScope()
 
         val previous = remember { Previous(session) }
@@ -109,20 +119,35 @@ fun Board(
 
         fun pickUp(item: PlacedCard) {
             if (drag != null || !session.rules.canPickUp(state, item.pile, item.count)) return
-            drag = Drag(item, state[item.pile].takeLast(item.count).associate { it to positions.getValue(it) })
+            drag = Drag(
+                lead = item,
+                positions = state[item.pile].takeLast(item.count).associateWith(positions::getValue),
+                moves = state.piles.keys
+                    .map { Move(item.pile, it, item.count) }
+                    .filter { session.rules.isLegal(state, it) }
+                    .associateBy { it.to },
+            )
+        }
+
+        fun dragBy(held: Drag, delta: Offset) {
+            held.moveBy(delta, scope)
+            target = held.moveFrom(layout)?.to
+        }
+
+        fun letGo(held: Drag) {
+            drag = null
+            target = null
+            released += held.cards
         }
 
         fun drop(held: Drag) {
-            drag = null
-            released += held.cards
-            val moves = state.piles.keys
-                .map { Move(held.lead.pile, it, held.lead.count) }
-                .filter { session.rules.isLegal(state, it) }
-                .associateBy { it.to }
-            // The source pile competes too, so a small nudge isn't taken for a move.
-            layout.dropTarget(held.leadPosition, moves.keys + held.lead.pile)
-                ?.let(moves::get)
-                ?.let(onMove)
+            letGo(held)
+            held.moveFrom(layout)?.let(onMove)
+        }
+
+        target?.let { pile ->
+            val size = state[pile].size
+            DropHighlight(layout.cardPosition(pile, maxOf(size - 1, 0), size), cardSize)
         }
 
         placed.forEach { item ->
@@ -132,18 +157,18 @@ fun Board(
                     position = positions.getValue(item.card),
                     held = drag?.holds(item.card) == true,
                     dealNumber = session.dealNumber,
-                    deckPosition = layout.deckPosition,
+                    layout = layout,
                     takeCue = {
                         val cue = choreography.take(item.card)
-                        if (released.remove(item.card)) Choreography.AT_ONCE else cue
+                        if (released.remove(item.card) && cue.stop == null) Choreography.AT_ONCE else cue
                     },
                     cardSize = cardSize,
                     onTap = { onCardTap(item.pile, item.count) },
                     // A second finger on another card must not steer this drag.
                     onDragStart = { pickUp(item) },
-                    onDrag = { delta -> drag?.takeIf { it.lead.card == item.card }?.moveBy(delta, scope) },
+                    onDrag = { delta -> drag?.takeIf { it.lead.card == item.card }?.let { dragBy(it, delta) } },
                     onDragEnd = { drag?.takeIf { it.lead.card == item.card }?.let(::drop) },
-                    onDragCancel = { if (drag?.lead?.card == item.card) drag = null },
+                    onDragCancel = { drag?.takeIf { it.lead.card == item.card }?.let(::letGo) },
                 )
             }
         }
@@ -169,16 +194,26 @@ private fun placeCards(state: GameState, layout: BoardLayout): List<PlacedCard> 
         }
     }.sortedWith(compareBy({ it.card.suit }, { it.card.rank }))
 
-/** Cards held under a finger: [lead] is the one touched and the rest of its run follows. */
-private class Drag(val lead: PlacedCard, private val positions: Map<Card, CardPosition>) {
+/**
+ * Cards held under a finger: [lead] is the one touched and the rest of its run follows.
+ * [moves] are the legal moves for them, by destination.
+ */
+private class Drag(
+    val lead: PlacedCard,
+    private val positions: Map<Card, CardPosition>,
+    private val moves: Map<PileId, Move>,
+) {
     private val starts = positions.mapValues { it.value.value }
     private var offset = Offset.Zero
-
-    val leadPosition: Offset get() = starts.getValue(lead.card) + offset
 
     val cards: Set<Card> get() = positions.keys
 
     fun holds(card: Card) = card in positions
+
+    /** The move that letting go now would make, if any. */
+    fun moveFrom(layout: BoardLayout): Move? =
+        // The source pile competes too, so a small nudge isn't taken for a move.
+        layout.dropTarget(starts.getValue(lead.card) + offset, moves.keys + lead.pile)?.let(moves::get)
 
     fun moveBy(delta: Offset, scope: CoroutineScope) {
         offset += delta
@@ -196,7 +231,7 @@ private fun AnimatedCard(
     position: CardPosition,
     held: Boolean,
     dealNumber: Int,
-    deckPosition: Offset,
+    layout: BoardLayout,
     takeCue: () -> Cue,
     cardSize: DpSize,
     onTap: () -> Boolean,
@@ -209,12 +244,15 @@ private fun AnimatedCard(
     LaunchedEffect(position, item.position, held, dealNumber) {
         if (!held) {
             val cue = takeCue()
-            if (cue.viaDeck) position.animateTo(deckPosition, tween(Choreography.SWEEP, easing = FastOutLinearInEasing))
+            if (cue.viaDeck) {
+                position.animateTo(layout.deckPosition, tween(Choreography.SWEEP, easing = FastOutLinearInEasing))
+            }
+            cue.stop?.let { (pile, index, pileSize) ->
+                // Runs alongside the pause; the final move takes over from wherever it has got to.
+                launch { position.animateTo(layout.cardPosition(pile, index, pileSize), FLIGHT) }
+            }
             pause(cue.delay)
-            position.animateTo(
-                item.position,
-                spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
-            )
+            position.animateTo(item.position, FLIGHT)
         }
     }
     val moving = position.isRunning || position.targetValue != item.position
@@ -263,6 +301,22 @@ private fun AnimatedCard(
     ) {
         CardFace(item.card, cardSize.width)
     }
+}
+
+/** Marks where the held cards would land. */
+@Composable
+private fun DropHighlight(position: Offset, cardSize: DpSize) {
+    Box(
+        Modifier
+            .zIndex(HIGHLIGHT_Z)
+            .size(cardSize)
+            .graphicsLayer {
+                translationX = position.x
+                translationY = position.y
+            }
+            .testTag(DROP_TARGET_TAG)
+            .border(3.dp, HighlightColor, RoundedCornerShape(cardSize.width * 0.1f)),
+    )
 }
 
 /** Waits on the animation clock, unlike delay(), so it follows the system's animation speed. */

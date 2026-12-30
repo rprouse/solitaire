@@ -2,11 +2,18 @@ package zazen.app
 
 import zazen.engine.Card
 import zazen.engine.GameSession
+import zazen.engine.PileId
 import zazen.engine.PileKind
 import zazen.engine.Turn
 
-/** When a card sets off, and whether it is swept off the table first. Times are in milliseconds. */
-data class Cue(val delay: Int, val viaDeck: Boolean = false)
+/**
+ * When a card sets off for its place, in milliseconds. It may be swept off the table first
+ * ([viaDeck]), or spend the delay at a [stop] on the way.
+ */
+data class Cue(val delay: Int, val viaDeck: Boolean = false, val stop: Stop? = null)
+
+/** A place in a pile that a card only passes through. */
+data class Stop(val pile: PileId, val index: Int, val pileSize: Int)
 
 /**
  * The timing of one change to the table. Says only when cards move; where they go
@@ -60,8 +67,12 @@ class Choreography private constructor(cues: Map<Card, Cue>) {
                 put(card, Cue(i * RUN_STEP))
             }
             var state = turn.before.apply(turn.move)
+            val landed = state[turn.move.to]
             turn.autoMoves.forEachIndexed { i, move ->
-                put(state[move.from].last(), Cue(AUTO_START + i * AUTO_STEP))
+                val card = state[move.from].last()
+                // The player's own card shows where it was played before being sent home.
+                val stop = if (card in this) Stop(turn.move.to, landed.indexOf(card), landed.size) else null
+                put(card, Cue(AUTO_START + i * AUTO_STEP, stop = stop))
                 state = state.apply(move)
             }
         }

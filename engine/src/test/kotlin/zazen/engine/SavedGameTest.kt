@@ -23,6 +23,9 @@ class SavedGameTest {
             assertTrue(session.canUndo)
             // Equality covers the whole history as well as the table.
             assertEquals(session, SavedGame.decode(SavedGame.encode(session)))
+            val undone = session.undo().undo().undo()
+            assertTrue(undone.canRedo)
+            assertEquals(undone, SavedGame.decode(SavedGame.encode(undone)))
         }
     }
 
@@ -45,6 +48,8 @@ class SavedGameTest {
             "freecell/1 1 T9-C0-1",
             "freecell/1 1 T0-C9-1",
             "freecell/1 1 T0-F0-1",
+            "freecell/1 1 U1",
+            "freecell/1 1 U1 T0-C2-1",
         )
         for (text in damaged) assertNull(SavedGame.decode(text), "\"$text\"")
     }

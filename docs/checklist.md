@@ -16,11 +16,11 @@ What the app needs to be feature complete. Version 1.0 is a polished FreeCell; o
 - [x] Save the game in progress and restore it, with its undo history, on launch
 - [x] Restart the current deal
 - [x] Confirm before abandoning a game in progress
-- [ ] Redo
+- [x] Redo
 - [x] Shake a tapped card that can't move
 - [x] Say when no moves are left, and offer undo or restart
-- [ ] Finish automatically once the rest of the game is only moves to the foundations
-- [ ] Highlight the pile a dragged card would land on
+- [x] Finish automatically once the rest of the game is only moves to the foundations
+- [x] Highlight the pile a dragged card would land on
 
 ## 1.0: look and feel
 

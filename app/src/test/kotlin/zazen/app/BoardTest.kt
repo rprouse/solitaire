@@ -1,10 +1,12 @@
 package zazen.app
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.background
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -12,6 +14,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -86,7 +89,9 @@ class BoardTest {
         val target = compose.runOnIdle { layout().pileOrigin(cell) + cardCenter() }
 
         dragTo(center(SIX_OF_SPADES), target)
+        assertNear(target, highlight().fetchSemanticsNode().boundsInRoot.center)
         release()
+        highlight().assertDoesNotExist()
 
         assertEquals(listOf(Card(6, SPADES)), session.state[cell])
         assertNear(target, center(SIX_OF_SPADES))
@@ -99,6 +104,7 @@ class BoardTest {
 
         dragTo(start, center("9 of clubs"))
         assertNear(center("9 of clubs"), center(SIX_OF_SPADES))
+        highlight().assertDoesNotExist()
         release()
 
         assertEquals(0, session.moveCount)
@@ -223,7 +229,8 @@ class BoardTest {
     @Test
     fun `held card renders`() {
         showBoard()
-        dragTo(center(SIX_OF_SPADES), center("2 of hearts") + cardCenter())
+        val cell = compose.runOnIdle { layout().pileOrigin(PileId(FREE_CELL, 2)) + cardCenter() }
+        dragTo(center(SIX_OF_SPADES), cell + cardCenter() * 0.4f)
         screenshot("drag")
         release()
     }
@@ -239,6 +246,7 @@ class BoardTest {
                         move != null
                     },
                     onMove = { session = session.play(it) ?: session },
+                    modifier = Modifier.background(TableColor),
                 )
             }
         }
@@ -250,6 +258,8 @@ class BoardTest {
         session = next
         Snapshot.sendApplyNotifications()
     }
+
+    private fun highlight() = compose.onNodeWithTag(DROP_TARGET_TAG)
 
     private fun node(card: String) = compose.onNodeWithContentDescription(card, useUnmergedTree = true)
 

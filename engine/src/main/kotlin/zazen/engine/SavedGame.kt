@@ -4,6 +4,7 @@ package zazen.engine
  * Converts a FreeCell session to and from one line of text, for example
  * `freecell/1 617 T0-C0-1 T3-T5-2`: format version, deal number, then each move as
  * source, destination and card count. Decoding replays the moves, so undo still works.
+ * Moves that were taken back are included, followed by `U` and how many there are.
  */
 object SavedGame {
     /** Bump when a rule change would make old moves replay differently. */
@@ -15,19 +16,30 @@ object SavedGame {
         PileKind.TABLEAU to "T",
     )
     private val kinds = codes.entries.associate { (kind, code) -> code to kind }
+    private val undonePattern = Regex("U(\\d{1,6})")
     private val movePattern = Regex("([CFT])(\\d{1,2})-([CFT])(\\d{1,2})-(\\d{1,2})")
 
     fun encode(session: GameSession): String =
-        (listOf(HEADER, session.dealNumber.toString()) + session.moves.map(::encodeMove)).joinToString(" ")
+        buildList {
+            add(HEADER)
+            add(session.dealNumber.toString())
+            (session.moves + session.undone.asReversed()).mapTo(this, ::encodeMove)
+            if (session.canRedo) add("U${session.undone.size}")
+        }.joinToString(" ")
 
     /** Returns null if [text] is damaged, from another version, or contains an illegal move. */
     fun decode(text: String): GameSession? {
         val parts = text.split(' ')
         if (parts.size < 2 || parts[0] != HEADER) return null
         val dealNumber = parts[1].toIntOrNull()?.takeIf { it >= 0 } ?: return null
-        return parts.drop(2).fold(GameSession(FreeCell, dealNumber)) { session, code ->
+        val undone = undonePattern.matchEntire(parts.last())?.let { it.groupValues[1].toInt() }
+        val moves = parts.drop(2).dropLast(if (undone == null) 0 else 1)
+        if (undone != null && undone > moves.size) return null
+
+        val latest = moves.fold(GameSession(FreeCell, dealNumber)) { session, code ->
             decodeMove(code)?.let(session::play) ?: return null
         }
+        return (1..(undone ?: 0)).fold(latest) { session, _ -> session.undo() }
     }
 
     private fun encodeMove(move: Move) = "${encodePile(move.from)}-${encodePile(move.to)}-${move.count}"

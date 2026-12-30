@@ -91,6 +91,21 @@ object FreeCell : Ruleset {
                 ?.takeIf { isLegal(state, it) }
         }
 
+    override fun finishingMoves(state: GameState): List<Move> {
+        var current = state
+        // Playing a card home never blocks another, so trying them in any order is enough.
+        // Lowest first makes the suits rise together.
+        val moves = generateSequence {
+            (current.pilesOf(TABLEAU) + current.pilesOf(FREE_CELL))
+                .filterValues { it.isNotEmpty() }
+                .map { (id, cards) -> cards.last() to Move(id, foundation(cards.last().suit)) }
+                .filter { (_, move) -> isLegal(current, move) }
+                .minByOrNull { (card, _) -> card.rank }
+                ?.second
+        }.onEach { current = current.apply(it) }.toList()
+        return if (isWon(current)) moves else emptyList()
+    }
+
     fun foundation(suit: Suit) = PileId(FOUNDATION, suit.ordinal)
 
     /**

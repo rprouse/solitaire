@@ -5,11 +5,11 @@ import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import java.io.File
@@ -49,6 +49,23 @@ class GameScreenTest {
         click("New")
         compose.onNodeWithText(TITLE).assertDoesNotExist()
         assertNotEquals(dealt.dealNumber, viewModel.session.dealNumber)
+    }
+
+    @Test
+    fun `undo and redo step through the game`() {
+        show()
+        viewModel.onCardTapped(PileId(TABLEAU, 0), 1)
+        compose.waitForIdle()
+        val played = viewModel.session
+
+        compose.onNodeWithContentDescription("Redo").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Undo").performClick()
+        compose.waitForIdle()
+        assertEquals(dealt.state, viewModel.session.state)
+        compose.onNodeWithContentDescription("Undo").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Redo").performClick()
+        compose.waitForIdle()
+        assertEquals(played, viewModel.session)
     }
 
     @Test
@@ -104,9 +121,7 @@ class GameScreenTest {
         compose.waitForIdle()
         compose.onNodeWithText(STUCK_TITLE).assertIsDisplayed()
 
-        // The top bar has an Undo as well, behind the dialog.
-        compose.onNode(hasText("Undo") and hasAnyAncestor(isDialog())).performClick()
-        compose.waitForIdle()
+        click("Undo")
         compose.onNodeWithText(STUCK_TITLE).assertDoesNotExist()
         assertEquals(before, viewModel.session)
     }

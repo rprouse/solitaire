@@ -20,4 +20,7 @@ interface Ruleset {
 
     /** A move that can be played for the player because it can never hurt, or null. */
     fun safeAutoMove(state: GameState): Move?
+
+    /** The moves that win from here using the foundations alone, or empty if more play is needed. */
+    fun finishingMoves(state: GameState): List<Move>
 }

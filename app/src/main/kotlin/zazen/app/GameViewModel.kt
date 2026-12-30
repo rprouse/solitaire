@@ -36,6 +36,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         update(session.undo())
     }
 
+    fun redo() {
+        update(session.redo())
+    }
+
     /** Plays [move] if it is legal. */
     fun play(move: Move) {
         session.play(move)?.let(::update)

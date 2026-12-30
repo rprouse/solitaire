@@ -14,6 +14,8 @@ Four free cells, four foundations and eight columns, with all cards dealt face u
 
 **Automatic moves.** After each move, cards that can no longer be useful go to the foundations. That means aces, twos, and any card whose opposite-colour cards one rank lower are all home already. They are part of the same undo step as the move that released them.
 
+**Automatic finish.** Once every remaining card can go home without any other move, the game finishes itself, again within the same undo step.
+
 **Tapping** moves the card, and everything on top of it, to the first of these that is legal: a foundation, an occupied column, a free cell, an empty column.
 
 **Dragging** lifts a card and the ordered run on top of it. On release the run goes to the legal pile it covers most, as long as it covers at least a quarter of a card there. Otherwise it springs back.
