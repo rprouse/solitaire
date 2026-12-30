@@ -221,7 +221,7 @@ class BoardTest {
     /** Saves build/screenshots/board.png for a quick look without a device. */
     @Test
     fun `board renders`() {
-        compose.setContent { ZazenTheme { GameScreen() } }
+        compose.setContent { ZazenTheme { ZazenApp() } }
         screenshot("board")
     }
 

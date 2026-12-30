@@ -21,6 +21,12 @@ private val colors = darkColorScheme(
     onBackground = Color(0xFFF4EFE3),
     surface = TableColor,
     onSurface = Color(0xFFF4EFE3),
+    onSurfaceVariant = Color(0xFFC9CFC6),
+    // Menus and dialogs, a step lighter than the table.
+    surfaceContainer = Color(0xFF2E4D46),
+    surfaceContainerHigh = Color(0xFF2E4D46),
+    surfaceContainerHighest = Color(0xFF3A5B53),
+    outline = Color(0xFF93A69F),
 )
 
 @Composable

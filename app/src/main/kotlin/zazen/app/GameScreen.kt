@@ -1,11 +1,15 @@
 package zazen.app
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,11 +25,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.viewmodel.compose.viewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GameScreen(viewModel: GameViewModel = viewModel()) {
+fun GameScreen(viewModel: GameViewModel, onStatistics: () -> Unit, onSettings: () -> Unit) {
     val session = viewModel.session
     // Lets the last cards land before a dialog covers them.
     var showEnding by remember(session) { mutableStateOf(false) }
@@ -40,7 +43,14 @@ fun GameScreen(viewModel: GameViewModel = viewModel()) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.deal_title, session.dealNumber)) },
+                title = {
+                    // Small enough to leave room for the buttons on narrow phones.
+                    Text(
+                        stringResource(R.string.deal_title, session.dealNumber),
+                        maxLines = 1,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                },
                 actions = {
                     IconButton(onClick = viewModel::undo, enabled = session.canUndo && !session.isWon) {
                         Icon(painterResource(R.drawable.ic_undo), stringResource(R.string.undo))
@@ -49,10 +59,11 @@ fun GameScreen(viewModel: GameViewModel = viewModel()) {
                         Icon(painterResource(R.drawable.ic_redo), stringResource(R.string.redo))
                     }
                     TextButton(
-                        onClick = { if (session.canUndo && !session.isWon) askBeforeLeaving = true else viewModel.newGame() },
+                        onClick = { if (viewModel.isUnfinished) askBeforeLeaving = true else viewModel.newGame() },
                     ) {
                         Text(stringResource(R.string.new_game))
                     }
+                    OverflowMenu(onStatistics, onSettings)
                 },
             )
         },
@@ -101,6 +112,20 @@ fun GameScreen(viewModel: GameViewModel = viewModel()) {
                 TextButton(onClick = viewModel::newGame) { Text(stringResource(R.string.new_game)) }
             },
         )
+    }
+}
+
+@Composable
+private fun OverflowMenu(onStatistics: () -> Unit, onSettings: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(painterResource(R.drawable.ic_more), stringResource(R.string.menu))
+        }
+        DropdownMenu(open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.statistics)) }, onClick = onStatistics)
+            DropdownMenuItem(text = { Text(stringResource(R.string.settings)) }, onClick = onSettings)
+        }
     }
 }
 

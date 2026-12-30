@@ -4,13 +4,17 @@ import android.app.Application
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import java.io.File
 import java.util.PriorityQueue
@@ -33,6 +37,7 @@ import zazen.engine.PileKind.FOUNDATION
 import zazen.engine.PileKind.FREE_CELL
 import zazen.engine.PileKind.TABLEAU
 import zazen.engine.SavedGame
+import zazen.engine.Statistics
 
 @RunWith(RobolectricTestRunner::class)
 class GameScreenTest {
@@ -101,13 +106,44 @@ class GameScreenTest {
         assertFalse(viewModel.session.isWon)
 
         compose.mainClock.autoAdvance = false
-        viewModel.play(won.moves.last())
+        viewModel.play(won.lastTurn!!.move)
         assertTrue(viewModel.session.isWon)
         compose.mainClock.advanceTimeBy(200)
         compose.onNodeWithText("Solved").assertDoesNotExist()
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         compose.onNodeWithText("Solved").assertIsDisplayed()
+        assertEquals(Statistics(played = 1, won = 1, currentStreak = 1, bestStreak = 1), viewModel.statistics)
+
+        // The top bar has a New as well, behind the dialog.
+        compose.onNode(hasText("New") and hasAnyAncestor(isDialog())).performClick()
+        compose.waitForIdle()
+        assertEquals(1, viewModel.statistics.played)
+        assertEquals(1, GameViewModel(application).statistics.won)
+    }
+
+    @Test
+    fun `statistics are shown from the menu`() {
+        playAndAsk()
+        click("New deal")
+        openFromMenu("Statistics")
+        compose.onNodeWithText("Win rate").assertIsDisplayed()
+        compose.onNodeWithText("0%").assertIsDisplayed()
+        screenshot("statistics", compose.onRoot())
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("New").assertIsDisplayed()
+    }
+
+    @Test
+    fun `automatic moves can be switched off in settings`() {
+        show()
+        openFromMenu("Settings")
+        assertTrue(viewModel.autoMoves)
+        click("Automatic moves")
+        assertFalse(viewModel.autoMoves)
+        assertFalse(GameViewModel(application).autoMoves)
+        screenshot("settings", compose.onRoot())
     }
 
     @Test
@@ -117,7 +153,7 @@ class GameScreenTest {
         val before = viewModel.session
         compose.onNodeWithText(STUCK_TITLE).assertDoesNotExist()
 
-        viewModel.play(stuck.moves.last())
+        viewModel.play(stuck.lastTurn!!.move)
         compose.waitForIdle()
         compose.onNodeWithText(STUCK_TITLE).assertIsDisplayed()
 
@@ -131,7 +167,7 @@ class GameScreenTest {
         application.getSharedPreferences("game", Context.MODE_PRIVATE)
             .edit().putString("session", SavedGame.encode(ending.undo())).commit()
         val viewModel = GameViewModel(application)
-        compose.setContent { ZazenTheme { GameScreen(viewModel) } }
+        compose.setContent { ZazenTheme { ZazenApp(viewModel) } }
         compose.waitForIdle()
         return viewModel
     }
@@ -186,15 +222,25 @@ class GameScreenTest {
         compose.waitForIdle()
         click("New")
         compose.onNodeWithText(TITLE).assertIsDisplayed()
-        // Saves build/screenshots/dialog.png for a quick look without a device.
-        val file = File("build/screenshots/dialog.png").apply { parentFile?.mkdirs() }
+        screenshot("dialog", compose.onNode(isDialog()))
+    }
+
+    private fun openFromMenu(item: String) {
+        compose.onNodeWithContentDescription("Menu").performClick()
+        compose.waitForIdle()
+        click(item)
+    }
+
+    /** Saves to build/screenshots for a quick look without a device. */
+    private fun screenshot(name: String, node: SemanticsNodeInteraction) {
+        val file = File("build/screenshots/$name.png").apply { parentFile?.mkdirs() }
         file.outputStream().use {
-            compose.onNode(isDialog()).captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+            node.captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
         }
     }
 
     private fun show() {
-        compose.setContent { ZazenTheme { GameScreen(viewModel) } }
+        compose.setContent { ZazenTheme { ZazenApp(viewModel) } }
         compose.waitForIdle()
     }
 

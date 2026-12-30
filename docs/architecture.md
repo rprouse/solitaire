@@ -19,7 +19,7 @@ Solitaire is an animated UI more than a game: 52 mostly static cards that respon
 
 ### Saved games
 
-`SavedGame` stores the deal number and the player's moves as a short line of text, and restores a game by replaying them. That keeps the full undo and redo history. The view model saves after every change.
+`SavedGame` stores the deal number and the player's moves as a short line of text, and restores a game by replaying them. That keeps the full undo and redo history. Each move also records whether automatic moves were switched on, so changing the setting mid-game is safe. The view model saves the game, statistics and settings together after every change.
 
 Replaying depends on the rules staying the same. If a change to `FreeCell` makes old saves replay differently (automatic moves especially), bump the version in `SavedGame` so they are discarded. An unreadable save starts a new game.
 

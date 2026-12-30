@@ -48,6 +48,7 @@ class SavedGameTest {
             "freecell/1 1 T9-C0-1",
             "freecell/1 1 T0-C9-1",
             "freecell/1 1 T0-F0-1",
+            "freecell/1 1 T0-C2-1mm",
             "freecell/1 1 U1",
             "freecell/1 1 U1 T0-C2-1",
         )
@@ -61,7 +62,7 @@ class SavedGameTest {
             val legal = piles.flatMap { (from, cards) ->
                 (1..cards.size).flatMap { count -> piles.keys.map { Move(from, it, count) } }
             }.filter { FreeCell.isLegal(session.state, it) }
-            legal.randomOrNull(random)?.let(session::play) ?: session
+            legal.randomOrNull(random)?.let { session.play(it, safeMoves = random.nextBoolean()) } ?: session
         }
     }
 }

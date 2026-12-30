@@ -10,6 +10,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import zazen.engine.PileId
 import zazen.engine.PileKind.TABLEAU
+import zazen.engine.Statistics
 
 /** A second view model stands in for the app being closed and opened again. */
 @RunWith(RobolectricTestRunner::class)
@@ -42,6 +43,33 @@ class GameViewModelTest {
         viewModel.onCardTapped(PileId(TABLEAU, 0), 1)
         viewModel.newGame()
         assertEquals(viewModel.session, GameViewModel(application).session)
+    }
+
+    @Test
+    fun `leaving counts as a loss only after a move`() {
+        val viewModel = GameViewModel(application)
+        viewModel.newGame()
+        assertEquals(Statistics(), viewModel.statistics)
+
+        viewModel.onCardTapped(PileId(TABLEAU, 0), 1)
+        viewModel.newGame()
+        assertEquals(Statistics(played = 1), viewModel.statistics)
+        assertEquals(Statistics(played = 1), GameViewModel(application).statistics)
+    }
+
+    @Test
+    fun `undoing or restarting does not hide a started game`() {
+        val viewModel = GameViewModel(application)
+        viewModel.onCardTapped(PileId(TABLEAU, 0), 1)
+        viewModel.undo()
+        viewModel.restart()
+        assertEquals(Statistics(), viewModel.statistics)
+
+        // Even when the app is closed in between.
+        val reopened = GameViewModel(application)
+        assertTrue(reopened.isUnfinished)
+        reopened.newGame()
+        assertEquals(1, reopened.statistics.played)
     }
 
     @Test

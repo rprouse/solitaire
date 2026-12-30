@@ -11,13 +11,36 @@ import zazen.engine.GameSession
 import zazen.engine.Move
 import zazen.engine.PileId
 import zazen.engine.SavedGame
+import zazen.engine.Statistics
 
-/** Holds the game being played, and saves it after every change so it survives the app closing. */
+/**
+ * Holds the game being played, the statistics and the settings, and saves them after every
+ * change so they survive the app closing.
+ */
 class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val prefs = application.getSharedPreferences("game", Context.MODE_PRIVATE)
 
     var session by mutableStateOf(prefs.getString(KEY_SESSION, null)?.let(SavedGame::decode) ?: randomDeal())
         private set
+
+    var statistics by mutableStateOf(
+        Statistics(
+            played = prefs.getInt(KEY_PLAYED, 0),
+            won = prefs.getInt(KEY_WON, 0),
+            currentStreak = prefs.getInt(KEY_CURRENT_STREAK, 0),
+            bestStreak = prefs.getInt(KEY_BEST_STREAK, 0),
+        ),
+    )
+        private set
+
+    var autoMoves by mutableStateOf(prefs.getBoolean(KEY_AUTO_MOVES, true))
+        private set
+
+    /** Whether a move has been made in this deal, even if since undone or restarted. */
+    private var started = prefs.getBoolean(KEY_STARTED, session.canUndo || session.canRedo)
+
+    /** Whether leaving now would count as a loss. */
+    val isUnfinished: Boolean get() = started && !session.isWon
 
     init {
         // Keeps a deal that is closed before its first move.
@@ -25,6 +48,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun newGame() {
+        if (isUnfinished) statistics = statistics.afterLoss()
+        started = false
         update(randomDeal())
     }
 
@@ -42,7 +67,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Plays [move] if it is legal. */
     fun play(move: Move) {
-        session.play(move)?.let(::update)
+        val next = session.play(move, safeMoves = autoMoves) ?: return
+        started = true
+        if (next.isWon) statistics = statistics.afterWin()
+        update(next)
     }
 
     /** Moves the tapped card, and everything on top of it, to the best legal place. Returns false if there is none. */
@@ -52,18 +80,38 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         return true
     }
 
+    fun changeAutoMoves(enabled: Boolean) {
+        autoMoves = enabled
+        save()
+    }
+
     private fun update(next: GameSession) {
         session = next
         save()
     }
 
+    /** Saves everything in one edit, so a result can't be counted without its game or the reverse. */
     private fun save() {
-        prefs.edit().putString(KEY_SESSION, SavedGame.encode(session)).apply()
+        prefs.edit()
+            .putString(KEY_SESSION, SavedGame.encode(session))
+            .putBoolean(KEY_STARTED, started)
+            .putInt(KEY_PLAYED, statistics.played)
+            .putInt(KEY_WON, statistics.won)
+            .putInt(KEY_CURRENT_STREAK, statistics.currentStreak)
+            .putInt(KEY_BEST_STREAK, statistics.bestStreak)
+            .putBoolean(KEY_AUTO_MOVES, autoMoves)
+            .apply()
     }
 
     private fun randomDeal() = GameSession(FreeCell, FreeCell.solvableDeals.random())
 
     private companion object {
         const val KEY_SESSION = "session"
+        const val KEY_STARTED = "started"
+        const val KEY_PLAYED = "played"
+        const val KEY_WON = "won"
+        const val KEY_CURRENT_STREAK = "current_streak"
+        const val KEY_BEST_STREAK = "best_streak"
+        const val KEY_AUTO_MOVES = "auto_moves"
     }
 }

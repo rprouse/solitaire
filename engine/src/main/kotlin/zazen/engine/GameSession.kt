@@ -1,25 +1,30 @@
 package zazen.engine
 
 /**
- * A move the player made, the table as it was beforehand, and the automatic moves
- * that followed, in order.
+ * A move the player made, the table as it was beforehand, and the automatic moves that
+ * followed, in order. [safeMoves] records whether safe automatic moves were switched on.
  */
-data class Turn(val before: GameState, val move: Move, val autoMoves: List<Move> = emptyList())
+data class Turn(
+    val before: GameState,
+    val move: Move,
+    val autoMoves: List<Move> = emptyList(),
+    val safeMoves: Boolean = true,
+) {
+    val after: GameState get() = autoMoves.fold(before.apply(move), GameState::apply)
+}
 
 /** A game in progress. Immutable: playing and undoing return a new session. */
 data class GameSession(
     val rules: Ruleset,
     val dealNumber: Int,
     val state: GameState = rules.deal(dealNumber),
-    private val history: List<Turn> = emptyList(),
-    /** Moves taken back, the most recent last. */
-    val undone: List<Move> = emptyList(),
+    val turns: List<Turn> = emptyList(),
+    /** Turns taken back, the most recent last. */
+    val undone: List<Turn> = emptyList(),
 ) {
-    /** The player's moves so far. Automatic moves are left out, as they follow from these. */
-    val moves: List<Move> get() = history.map { it.move }
-    val lastTurn: Turn? get() = history.lastOrNull()
-    val moveCount: Int get() = history.size
-    val canUndo: Boolean get() = history.isNotEmpty()
+    val lastTurn: Turn? get() = turns.lastOrNull()
+    val moveCount: Int get() = turns.size
+    val canUndo: Boolean get() = turns.isNotEmpty()
     val canRedo: Boolean get() = undone.isNotEmpty()
     val isWon: Boolean get() = rules.isWon(state)
 
@@ -27,36 +32,31 @@ data class GameSession(
     val isStuck: Boolean get() = !isWon && !rules.hasMoves(state)
 
     /**
-     * Plays [move] followed by any safe automatic moves, as a single undo step. If the
-     * rest of the game is then only a matter of sending cards home, finishes it too.
-     * Returns null if the move is illegal.
+     * Plays [move], followed by any safe automatic moves if [safeMoves] is set, as a single
+     * undo step. If the rest of the game is then only a matter of sending cards home,
+     * finishes it too, whatever the setting. Returns null if the move is illegal.
      */
-    fun play(move: Move): GameSession? {
+    fun play(move: Move, safeMoves: Boolean = true): GameSession? {
         if (!rules.isLegal(state, move)) return null
         var settled = state.apply(move)
-        val safeMoves = generateSequence { rules.safeAutoMove(settled) }
+        val autoMoves = generateSequence { if (safeMoves) rules.safeAutoMove(settled) else null }
             .onEach { settled = settled.apply(it) }
             .toList()
-        val finishingMoves = rules.finishingMoves(settled)
-        settled = finishingMoves.fold(settled, GameState::apply)
-        return copy(
-            state = settled,
-            history = history + Turn(state, move, safeMoves + finishingMoves),
-            undone = emptyList(),
-        )
+        val turn = Turn(state, move, autoMoves + rules.finishingMoves(settled), safeMoves)
+        return copy(state = turn.after, turns = turns + turn, undone = emptyList())
     }
 
     /** The same deal from the beginning, with no history. */
     fun restart(): GameSession =
-        if (canUndo) copy(state = history.first().before, history = emptyList(), undone = emptyList()) else this
+        copy(state = turns.firstOrNull()?.before ?: state, turns = emptyList(), undone = emptyList())
 
     fun undo(): GameSession {
         val turn = lastTurn ?: return this
-        return copy(state = turn.before, history = history.dropLast(1), undone = undone + turn.move)
+        return copy(state = turn.before, turns = turns.dropLast(1), undone = undone + turn)
     }
 
     fun redo(): GameSession {
-        val move = undone.lastOrNull() ?: return this
-        return play(move)?.copy(undone = undone.dropLast(1)) ?: this
+        val turn = undone.lastOrNull() ?: return this
+        return copy(state = turn.after, turns = turns + turn, undone = undone.dropLast(1))
     }
 }

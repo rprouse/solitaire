@@ -33,12 +33,12 @@ What the app needs to be feature complete. Version 1.0 is a polished FreeCell; o
 
 ## 1.0: settings and statistics
 
-- [ ] Settings screen, with choices that persist
-- [ ] Automatic moves on or off
+- [x] Settings screen, with choices that persist
+- [x] Automatic moves on or off
 - [ ] Haptics on or off
 - [ ] Table colour themes
 - [ ] Four-colour deck
-- [ ] Statistics: played, won, win rate, current and best streak
+- [x] Statistics: played, won, win rate, current and best streak
 - [ ] Move count and optional timer during play
 - [ ] How to play
 - [ ] About screen: version, licence, source link and third-party notices

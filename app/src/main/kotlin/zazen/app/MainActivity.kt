@@ -15,7 +15,7 @@ class MainActivity : ComponentActivity() {
         val bars = SystemBarStyle.dark(Color.Transparent.toArgb())
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         setContent {
-            ZazenTheme { GameScreen() }
+            ZazenTheme { ZazenApp() }
         }
     }
 }

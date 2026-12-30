@@ -30,6 +30,14 @@ class GameSessionTest {
     }
 
     @Test
+    fun `safe automatic moves can be switched off`() {
+        val start = GameSession(FreeCell, 0, table("AS KD", "2S"))
+        val played = assertNotNull(start.play(Move(column(0), cell(0)), safeMoves = false))
+        assertEquals(cards("AS"), played.state[column(0)])
+        assertEquals(played, played.undo().redo())
+    }
+
+    @Test
     fun `undo at the start does nothing`() {
         val session = GameSession(FreeCell, dealNumber = 1)
         assertFalse(session.canUndo)
@@ -72,6 +80,7 @@ class GameSessionTest {
         assertNull(FreeCell.safeAutoMove(open.state))
         val won = assertNotNull(open.play(Move(column(1), cell(0))))
         assertTrue(won.isWon)
+        assertTrue(assertNotNull(open.play(Move(column(1), cell(0)), safeMoves = false)).isWon, "even when off")
         assertEquals(1, won.moveCount)
         assertEquals(open.state, won.undo().state)
 

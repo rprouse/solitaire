@@ -4,11 +4,13 @@ package zazen.engine
  * Converts a FreeCell session to and from one line of text, for example
  * `freecell/1 617 T0-C0-1 T3-T5-2`: format version, deal number, then each move as
  * source, destination and card count. Decoding replays the moves, so undo still works.
+ * A move played with safe automatic moves switched off ends in `m`, for manual.
  * Moves that were taken back are included, followed by `U` and how many there are.
  */
 object SavedGame {
     /** Bump when a rule change would make old moves replay differently. */
     private const val HEADER = "freecell/1"
+    private const val MANUAL = "m"
 
     private val codes = mapOf(
         PileKind.FREE_CELL to "C",
@@ -23,7 +25,7 @@ object SavedGame {
         buildList {
             add(HEADER)
             add(session.dealNumber.toString())
-            (session.moves + session.undone.asReversed()).mapTo(this, ::encodeMove)
+            (session.turns + session.undone.asReversed()).mapTo(this, ::encodeTurn)
             if (session.canRedo) add("U${session.undone.size}")
         }.joinToString(" ")
 
@@ -37,10 +39,13 @@ object SavedGame {
         if (undone != null && undone > moves.size) return null
 
         val latest = moves.fold(GameSession(FreeCell, dealNumber)) { session, code ->
-            decodeMove(code)?.let(session::play) ?: return null
+            val move = decodeMove(code.removeSuffix(MANUAL)) ?: return null
+            session.play(move, safeMoves = !code.endsWith(MANUAL)) ?: return null
         }
         return (1..(undone ?: 0)).fold(latest) { session, _ -> session.undo() }
     }
+
+    private fun encodeTurn(turn: Turn) = encodeMove(turn.move) + if (turn.safeMoves) "" else MANUAL
 
     private fun encodeMove(move: Move) = "${encodePile(move.from)}-${encodePile(move.to)}-${move.count}"
 
