@@ -29,6 +29,8 @@ Replaying depends on the rules staying the same. If a change to `FreeCell` makes
 
 Moves, undo and new deals therefore share one animation path. This depends on cards being children of the board and not of their piles: a card keeps its identity when it changes pile.
 
+`Choreography` compares the old and new session and gives cards a cue: when to set off, and whether to leave the table first. New deals are swept away and dealt row by row, runs follow their lead card, and automatic moves wait for the player's move. Undo and restart have no cues, so they happen at once. Input is never blocked while cards are moving.
+
 Dragging writes to those same positions directly. On release the cards simply spring from wherever they are: to a new pile if the move was legal, or back home if not. If the game state changes mid-drag, for example through undo, the drag is dropped.
 
 Animated positions are read inside `graphicsLayer`, so a moving card is redrawn without being recomposed.

@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -25,6 +26,7 @@ import zazen.engine.Card
 import zazen.engine.FreeCell
 import zazen.engine.GameSession
 import zazen.engine.GameState
+import zazen.engine.Move
 import zazen.engine.PileId
 import zazen.engine.PileKind.FREE_CELL
 import zazen.engine.PileKind.TABLEAU
@@ -124,6 +126,70 @@ class BoardTest {
         assertNear(start, center("9 of clubs"))
     }
 
+    @Test
+    fun `automatic moves wait for the player's move`() {
+        session = GameSession(
+            FreeCell,
+            dealNumber = 0,
+            state = table(listOf(Card(1, SPADES), Card(13, DIAMONDS)), listOf(Card(2, SPADES))),
+        )
+        showBoard()
+        val ace = center("Ace of spades")
+        val two = center("2 of spades")
+        val king = center("King of diamonds")
+
+        compose.mainClock.autoAdvance = false
+        showNow(session.play(Move(PileId(TABLEAU, 0), PileId(FREE_CELL, 0)))!!)
+        compose.mainClock.advanceTimeBy(130)
+        assertNotEquals(king, center("King of diamonds"))
+        assertNear(ace, center("Ace of spades"))
+        compose.mainClock.advanceTimeBy(90)
+        assertNotEquals(ace, center("Ace of spades"))
+        assertEquals(two, center("2 of spades"))
+
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        val home = compose.runOnIdle { layout().pileOrigin(FreeCell.foundation(SPADES)) + cardCenter() }
+        assertNear(home, center("Ace of spades"))
+        assertNear(home, center("2 of spades"))
+    }
+
+    @Test
+    fun `a new deal is swept away and dealt into place`() {
+        showBoard()
+        compose.mainClock.autoAdvance = false
+        showNow(GameSession(FreeCell, dealNumber = 617))
+        compose.mainClock.advanceTimeBy(260)
+        // The last card dealt in 617 is still waiting below the board.
+        assertTrue(!onBoard("4 of hearts"))
+
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        val layout = compose.runOnIdle { layout() }
+        for ((pile, cards) in session.state.pilesOf(TABLEAU)) {
+            val description = describe(cards.last())
+            assertNear(layout.cardPosition(pile, cards.lastIndex, cards.size) + cardCenter(), center(description))
+        }
+    }
+
+    @Test
+    fun `an illegal drop after a deal springs back and is not dealt again`() {
+        showBoard()
+        session = GameSession(FreeCell, dealNumber = 617)
+        compose.waitForIdle()
+        val start = center("4 of hearts")
+        dragTo(start, center("Jack of diamonds"))
+        compose.mainClock.autoAdvance = false
+        compose.onRoot().performTouchInput { up() }
+        repeat(30) {
+            compose.mainClock.advanceTimeBy(16)
+            assertTrue(onBoard("4 of hearts"))
+        }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertNear(start, center("4 of hearts"))
+    }
+
     /** Saves build/screenshots/board.png for a quick look without a device. */
     @Test
     fun `board renders`() {
@@ -156,9 +222,23 @@ class BoardTest {
         compose.waitForIdle()
     }
 
+    /** With the clock stopped, Compose would otherwise only notice the change after the next advance. */
+    private fun showNow(next: GameSession) = compose.runOnUiThread {
+        session = next
+        Snapshot.sendApplyNotifications()
+    }
+
     private fun node(card: String) = compose.onNodeWithContentDescription(card, useUnmergedTree = true)
 
     private fun center(card: String): Offset = node(card).fetchSemanticsNode().boundsInRoot.center
+
+    private fun onBoard(card: String) =
+        node(card).fetchSemanticsNode().let { it.positionInRoot.y < compose.onRoot().fetchSemanticsNode().size.height }
+
+    private fun describe(card: Card): String {
+        val rank = mapOf(1 to "Ace", 11 to "Jack", 12 to "Queen", 13 to "King")[card.rank] ?: "${card.rank}"
+        return "$rank of ${card.suit.name.lowercase()}"
+    }
 
     private fun layout(): BoardLayout {
         val size = compose.onRoot().fetchSemanticsNode().size

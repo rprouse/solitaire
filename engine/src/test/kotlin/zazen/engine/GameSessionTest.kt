@@ -23,6 +23,8 @@ class GameSessionTest {
 
         assertEquals(cards("AS 2S"), played.state[FreeCell.foundation(Suit.SPADES)])
         assertEquals(1, played.moveCount)
+        val spades = FreeCell.foundation(Suit.SPADES)
+        assertEquals(listOf(Move(column(0), spades), Move(column(1), spades)), played.lastTurn?.autoMoves)
         assertEquals(start, played.undo())
     }
 

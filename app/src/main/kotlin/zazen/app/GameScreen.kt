@@ -9,8 +9,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -22,6 +24,14 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 @Composable
 fun GameScreen(viewModel: GameViewModel = viewModel()) {
     val session = viewModel.session
+    // Lets the last cards land before the win dialog covers them.
+    var showWin by remember(session) { mutableStateOf(false) }
+    LaunchedEffect(session) {
+        if (session.isWon) {
+            session.lastTurn?.let { pause(Choreography.duration(it)) }
+            showWin = true
+        }
+    }
     var askBeforeLeaving by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
@@ -33,7 +43,7 @@ fun GameScreen(viewModel: GameViewModel = viewModel()) {
                         Text(stringResource(R.string.undo))
                     }
                     TextButton(
-                        onClick = { if (session.canUndo) askBeforeLeaving = true else viewModel.newGame() },
+                        onClick = { if (session.canUndo && !session.isWon) askBeforeLeaving = true else viewModel.newGame() },
                     ) {
                         Text(stringResource(R.string.new_game))
                     }
@@ -58,7 +68,7 @@ fun GameScreen(viewModel: GameViewModel = viewModel()) {
         )
     }
 
-    if (session.isWon) {
+    if (showWin) {
         AlertDialog(
             onDismissRequest = {},
             title = { Text(stringResource(R.string.won_title)) },

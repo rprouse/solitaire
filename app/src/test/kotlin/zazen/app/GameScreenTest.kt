@@ -1,5 +1,7 @@
 package zazen.app
 
+import android.app.Application
+import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
@@ -9,22 +11,33 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import java.io.File
+import java.util.PriorityQueue
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import zazen.engine.Card
+import zazen.engine.FreeCell
+import zazen.engine.GameSession
+import zazen.engine.Move
 import zazen.engine.PileId
+import zazen.engine.PileKind.FOUNDATION
+import zazen.engine.PileKind.FREE_CELL
 import zazen.engine.PileKind.TABLEAU
+import zazen.engine.SavedGame
 
 @RunWith(RobolectricTestRunner::class)
 class GameScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val viewModel = GameViewModel(RuntimeEnvironment.getApplication())
+    private val application: Application = RuntimeEnvironment.getApplication()
+    private val viewModel = GameViewModel(application)
     private val dealt = viewModel.session
 
     @Test
@@ -59,6 +72,59 @@ class GameScreenTest {
         compose.onNodeWithText(TITLE).assertDoesNotExist()
         assertNotEquals(dealt.dealNumber, viewModel.session.dealNumber)
         assertEquals(0, viewModel.session.moveCount)
+    }
+
+    @Test
+    fun `win dialog waits for the last cards to land`() {
+        // One card short of a win, reached through the save so that real rules apply.
+        val won = solvedGame()
+        application.getSharedPreferences("game", Context.MODE_PRIVATE)
+            .edit().putString("session", SavedGame.encode(won.undo())).commit()
+        val viewModel = GameViewModel(application)
+        assertFalse(viewModel.session.isWon)
+        compose.setContent { ZazenTheme { GameScreen(viewModel) } }
+        compose.waitForIdle()
+
+        compose.mainClock.autoAdvance = false
+        viewModel.play(won.moves.last())
+        assertTrue(viewModel.session.isWon)
+        compose.mainClock.advanceTimeBy(200)
+        compose.onNodeWithText("Solved").assertDoesNotExist()
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        compose.onNodeWithText("Solved").assertIsDisplayed()
+    }
+
+    /** Solves a deal by best-first search, preferring tables with more cards home and fewer buried low cards. */
+    private fun solvedGame(): GameSession {
+        val seen = HashSet<Set<List<Card>>>()
+        val queue = PriorityQueue<Pair<Int, GameSession>>(compareBy { it.first })
+        queue += 0 to GameSession(FreeCell, dealNumber = 1)
+        while (queue.isNotEmpty() && seen.size < 200_000) {
+            val session = queue.poll()!!.second
+            if (session.isWon) return session
+            val piles = session.state.piles
+            for ((from, cards) in piles) {
+                for (count in 1..cards.size) {
+                    if (!FreeCell.canPickUp(session.state, from, count)) break
+                    for (to in piles.keys) {
+                        val next = session.play(Move(from, to, count)) ?: continue
+                        if (seen.add(next.state.piles.values.toSet())) queue += score(next) to next
+                    }
+                }
+            }
+        }
+        error("No solution found")
+    }
+
+    private fun score(session: GameSession): Int {
+        val state = session.state
+        val home = state.pilesOf(FOUNDATION).values.sumOf { it.size }
+        val inCells = state.pilesOf(FREE_CELL).values.count { it.isNotEmpty() }
+        val buried = state.pilesOf(TABLEAU).values.sumOf { column ->
+            column.indices.count { i -> column.drop(i + 1).any { it.rank > column[i].rank } }
+        }
+        return buried * 2 + inCells * 2 - home * 3
     }
 
     private fun playAndAsk() {

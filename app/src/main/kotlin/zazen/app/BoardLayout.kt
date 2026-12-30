@@ -28,6 +28,9 @@ class BoardLayout(private val board: Size) {
 
     private val tableauTop = gap + cardSize.height + gap * 3
 
+    /** Just below the board, where cards are swept to and dealt from. */
+    val deckPosition = Offset((board.width - cardSize.width) / 2, board.height + cardSize.height)
+
     fun pileOrigin(pile: PileId): Offset {
         val column = if (pile.kind == PileKind.FOUNDATION) FreeCell.FREE_CELLS + pile.index else pile.index
         return Offset(

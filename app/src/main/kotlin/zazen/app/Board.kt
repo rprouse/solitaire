@@ -2,10 +2,14 @@ package zazen.app
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector2D
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -17,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -84,6 +89,12 @@ fun Board(
         var drag by remember(state, layout) { mutableStateOf<Drag?>(null) }
         val scope = rememberCoroutineScope()
 
+        val previous = remember { Previous(session) }
+        val choreography = remember(session) { Choreography.between(previous.session, session) }
+        SideEffect { previous.session = session }
+        // Cards let go by the player are already in the air, so they skip their cue.
+        val released = remember { mutableSetOf<Card>() }
+
         fun pickUp(item: PlacedCard) {
             if (drag != null || !session.rules.canPickUp(state, item.pile, item.count)) return
             drag = Drag(item, state[item.pile].takeLast(item.count).associate { it to positions.getValue(it) })
@@ -91,6 +102,7 @@ fun Board(
 
         fun drop(held: Drag) {
             drag = null
+            released += held.cards
             val moves = state.piles.keys
                 .map { Move(held.lead.pile, it, held.lead.count) }
                 .filter { session.rules.isLegal(state, it) }
@@ -107,6 +119,12 @@ fun Board(
                     item = item,
                     position = positions.getValue(item.card),
                     held = drag?.holds(item.card) == true,
+                    dealNumber = session.dealNumber,
+                    deckPosition = layout.deckPosition,
+                    takeCue = {
+                        val cue = choreography.take(item.card)
+                        if (released.remove(item.card)) Choreography.AT_ONCE else cue
+                    },
                     cardSize = cardSize,
                     onTap = { onCardTap(item.pile, item.count) },
                     // A second finger on another card must not steer this drag.
@@ -119,6 +137,9 @@ fun Board(
         }
     }
 }
+
+/** The session last shown, kept outside snapshot state because nothing is drawn from it. */
+private class Previous(var session: GameSession)
 
 /** [count] is how many cards move if this one is picked up: itself and all those above it. */
 private data class PlacedCard(
@@ -143,6 +164,8 @@ private class Drag(val lead: PlacedCard, private val positions: Map<Card, CardPo
 
     val leadPosition: Offset get() = starts.getValue(lead.card) + offset
 
+    val cards: Set<Card> get() = positions.keys
+
     fun holds(card: Card) = card in positions
 
     fun moveBy(delta: Offset, scope: CoroutineScope) {
@@ -160,6 +183,9 @@ private fun AnimatedCard(
     item: PlacedCard,
     position: CardPosition,
     held: Boolean,
+    dealNumber: Int,
+    deckPosition: Offset,
+    takeCue: () -> Cue,
     cardSize: DpSize,
     onTap: () -> Unit,
     onDragStart: () -> Unit,
@@ -167,8 +193,12 @@ private fun AnimatedCard(
     onDragEnd: () -> Unit,
     onDragCancel: () -> Unit,
 ) {
-    LaunchedEffect(position, item.position, held) {
+    // Keyed on the deal too, as a card can be dealt to the very place it already was.
+    LaunchedEffect(position, item.position, held, dealNumber) {
         if (!held) {
+            val cue = takeCue()
+            if (cue.viaDeck) position.animateTo(deckPosition, tween(Choreography.SWEEP, easing = FastOutLinearInEasing))
+            pause(cue.delay)
             position.animateTo(
                 item.position,
                 spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
@@ -217,6 +247,11 @@ private fun AnimatedCard(
     ) {
         CardFace(item.card, cardSize.width)
     }
+}
+
+/** Waits on the animation clock, unlike delay(), so it follows the system's animation speed. */
+suspend fun pause(millis: Int) {
+    if (millis > 0) animate(0f, 1f, animationSpec = tween(millis, easing = LinearEasing)) { _, _ -> }
 }
 
 @Composable

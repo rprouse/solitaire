@@ -1,0 +1,69 @@
+package zazen.app
+
+import zazen.engine.Card
+import zazen.engine.GameSession
+import zazen.engine.PileKind
+import zazen.engine.Turn
+
+/** When a card sets off, and whether it is swept off the table first. Times are in milliseconds. */
+data class Cue(val delay: Int, val viaDeck: Boolean = false)
+
+/**
+ * The timing of one change to the table. Says only when cards move; where they go
+ * always comes from [BoardLayout]. Cards without a cue move at once.
+ */
+class Choreography private constructor(cues: Map<Card, Cue>) {
+    private val pending = cues.toMutableMap()
+
+    /** Hands over the cue for [card]. Each is used once, so that later moves aren't delayed by it. */
+    fun take(card: Card): Cue = pending.remove(card) ?: AT_ONCE
+
+    companion object {
+        val AT_ONCE = Cue(delay = 0)
+
+        /** How long cards take to be swept away before a new deal. */
+        const val SWEEP = 220
+
+        private const val DEAL_STEP = 14
+        private const val RUN_STEP = 35
+        private const val AUTO_START = 160
+        private const val AUTO_STEP = 70
+        private const val LANDING = 350
+
+        /** Undo and restart have no cues: going back should feel immediate. */
+        fun between(from: GameSession, to: GameSession): Choreography {
+            val turn = to.lastTurn
+            return Choreography(
+                when {
+                    from.dealNumber != to.dealNumber -> dealCues(to)
+                    turn != null && to.moveCount == from.moveCount + 1 && turn.before == from.state -> turnCues(turn)
+                    else -> emptyMap()
+                },
+            )
+        }
+
+        /** Roughly how long [turn] takes until its last card has landed. */
+        fun duration(turn: Turn): Int =
+            LANDING + if (turn.autoMoves.isEmpty()) 0 else AUTO_START + AUTO_STEP * turn.autoMoves.size
+
+        /** Row by row across the columns, as a dealer would. */
+        private fun dealCues(session: GameSession): Map<Card, Cue> =
+            session.state.pilesOf(PileKind.TABLEAU)
+                .flatMap { (pile, cards) -> cards.mapIndexed { row, card -> Triple(row, pile.index, card) } }
+                .sortedWith(compareBy({ it.first }, { it.second }))
+                .mapIndexed { i, (_, _, card) -> card to Cue(i * DEAL_STEP, viaDeck = true) }
+                .toMap()
+
+        /** The player's cards leave one after another, then the automatic moves follow in turn. */
+        private fun turnCues(turn: Turn): Map<Card, Cue> = buildMap {
+            turn.before[turn.move.from].takeLast(turn.move.count).forEachIndexed { i, card ->
+                put(card, Cue(i * RUN_STEP))
+            }
+            var state = turn.before.apply(turn.move)
+            turn.autoMoves.forEachIndexed { i, move ->
+                put(state[move.from].last(), Cue(AUTO_START + i * AUTO_STEP))
+                state = state.apply(move)
+            }
+        }
+    }
+}
