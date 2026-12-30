@@ -48,6 +48,8 @@ class GameSessionTest {
         val home = Card.deck.filter { it != Card(Card.KING, Suit.SPADES) }
         val start = GameSession(FreeCell, 0, table("KS", homeCards = home))
         assertFalse(start.isWon)
-        assertTrue(assertNotNull(start.play(Move(column(0), FreeCell.foundation(Suit.SPADES)))).isWon)
+        val won = assertNotNull(start.play(Move(column(0), FreeCell.foundation(Suit.SPADES))))
+        assertTrue(won.isWon)
+        assertFalse(won.isStuck, "a won game has no moves either, but isn't stuck")
     }
 }

@@ -18,4 +18,6 @@ Four free cells, four foundations and eight columns, with all cards dealt face u
 
 **Dragging** lifts a card and the ordered run on top of it. On release the run goes to the legal pile it covers most, as long as it covers at least a quarter of a card there. Otherwise it springs back.
 
+**Running out of moves** means exactly that: no card can legally go anywhere. A game can be unwinnable well before then, which only a solver could tell.
+
 **Deal numbers** use the shuffle shared by many FreeCell programs, so deal 1 here is deal 1 elsewhere. New games pick from 1 to 32,000, leaving out 11,982, the only one of those known to be unsolvable.

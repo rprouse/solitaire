@@ -12,6 +12,9 @@ interface Ruleset {
 
     fun isWon(state: GameState): Boolean
 
+    /** Whether any legal move remains, however pointless. */
+    fun hasMoves(state: GameState): Boolean
+
     /** The most useful legal move for the top [count] cards of [from], or null if there is none. */
     fun suggestMove(state: GameState, from: PileId, count: Int): Move?
 

@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
@@ -54,6 +55,27 @@ class BoardTest {
         session = session.undo()
         compose.waitForIdle()
         assertEquals(start, center(SIX_OF_SPADES))
+    }
+
+    @Test
+    fun `a tapped card that cannot move shakes and settles`() {
+        showBoard()
+        // Buried under cards that don't form a run with it.
+        val card = "Jack of diamonds"
+        val start = center(card)
+        compose.mainClock.autoAdvance = false
+        compose.onRoot().performTouchInput { click(start - Offset(0f, cardCenter().y * 0.8f)) }
+
+        val offsets = (1..30).map {
+            compose.mainClock.advanceTimeBy(16)
+            center(card).x - start.x
+        }
+        assertTrue("$offsets", offsets.any { it > 2f } && offsets.any { it < -2f })
+
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertEquals(start, center(card))
+        assertEquals(0, session.moveCount)
     }
 
     @Test
@@ -212,8 +234,9 @@ class BoardTest {
                 Board(
                     session,
                     onCardTap = { pile, count ->
-                        FreeCell.suggestMove(session.state, pile, count)
-                            ?.let { session = session.play(it) ?: session }
+                        val move = FreeCell.suggestMove(session.state, pile, count)
+                        if (move != null) session = session.play(move) ?: session
+                        move != null
                     },
                     onMove = { session = session.play(it) ?: session },
                 )

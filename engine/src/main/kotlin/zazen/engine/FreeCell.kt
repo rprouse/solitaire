@@ -60,6 +60,13 @@ object FreeCell : Ruleset {
     override fun isWon(state: GameState): Boolean =
         state.pilesOf(FOUNDATION).values.all { it.size == Card.KING }
 
+    /**
+     * Single cards are enough to check: a run needs a spare cell or column to move
+     * through, and then a single card could move there too.
+     */
+    override fun hasMoves(state: GameState): Boolean =
+        state.piles.keys.any { from -> state.piles.keys.any { isLegal(state, Move(from, it)) } }
+
     override fun suggestMove(state: GameState, from: PileId, count: Int): Move? {
         val cards = state[from].takeLast(count)
         if (cards.isEmpty()) return null

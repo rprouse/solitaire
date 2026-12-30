@@ -121,6 +121,16 @@ class FreeCellTest {
     }
 
     @Test
+    fun `moves run out only when nothing at all can move`() {
+        val columns = arrayOf("7H", "9S", "KS", "KS", "KS", "KS", "KS", "KS")
+        assertFalse(FreeCell.hasMoves(table(*columns, free = "QC QC QC QC")))
+        assertTrue(FreeCell.hasMoves(table(*columns, free = "QC QC QC")), "empty free cell")
+        assertTrue(FreeCell.hasMoves(table(*columns.copyOf(7).requireNoNulls(), free = "QC QC QC QC")), "empty column")
+        assertTrue(FreeCell.hasMoves(table(*columns, free = "QC QC QC 8D")), "8D fits on 9S")
+        assertTrue(FreeCell.hasMoves(table(*columns, free = "QC QC QC AD")), "ace can go home")
+    }
+
+    @Test
     fun `auto move waits while a card may still be needed`() {
         // The black twos could still be placed on the 3H.
         assertNull(FreeCell.safeAutoMove(table("3H", home = "AH 2H AS AC")))

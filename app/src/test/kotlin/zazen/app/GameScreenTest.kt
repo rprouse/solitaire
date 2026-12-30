@@ -6,12 +6,15 @@ import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import java.io.File
 import java.util.PriorityQueue
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -76,14 +79,9 @@ class GameScreenTest {
 
     @Test
     fun `win dialog waits for the last cards to land`() {
-        // One card short of a win, reached through the save so that real rules apply.
         val won = solvedGame()
-        application.getSharedPreferences("game", Context.MODE_PRIVATE)
-            .edit().putString("session", SavedGame.encode(won.undo())).commit()
-        val viewModel = GameViewModel(application)
+        val viewModel = showOneMoveBefore(won)
         assertFalse(viewModel.session.isWon)
-        compose.setContent { ZazenTheme { GameScreen(viewModel) } }
-        compose.waitForIdle()
 
         compose.mainClock.autoAdvance = false
         viewModel.play(won.moves.last())
@@ -93,6 +91,46 @@ class GameScreenTest {
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         compose.onNodeWithText("Solved").assertIsDisplayed()
+    }
+
+    @Test
+    fun `running out of moves offers undo`() {
+        val stuck = stuckGame()
+        val viewModel = showOneMoveBefore(stuck)
+        val before = viewModel.session
+        compose.onNodeWithText(STUCK_TITLE).assertDoesNotExist()
+
+        viewModel.play(stuck.moves.last())
+        compose.waitForIdle()
+        compose.onNodeWithText(STUCK_TITLE).assertIsDisplayed()
+
+        // The top bar has an Undo as well, behind the dialog.
+        compose.onNode(hasText("Undo") and hasAnyAncestor(isDialog())).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(STUCK_TITLE).assertDoesNotExist()
+        assertEquals(before, viewModel.session)
+    }
+
+    /** Goes through a save, so that the game is only ever reached by real moves. */
+    private fun showOneMoveBefore(ending: GameSession): GameViewModel {
+        application.getSharedPreferences("game", Context.MODE_PRIVATE)
+            .edit().putString("session", SavedGame.encode(ending.undo())).commit()
+        val viewModel = GameViewModel(application)
+        compose.setContent { ZazenTheme { GameScreen(viewModel) } }
+        compose.waitForIdle()
+        return viewModel
+    }
+
+    /** Plays at random until some deal runs out of moves. */
+    private fun stuckGame(): GameSession = (1..200).firstNotNullOf { deal ->
+        val random = Random(deal)
+        generateSequence(GameSession(FreeCell, deal)) { session ->
+            val piles = session.state.piles.keys
+            piles.flatMap { from -> piles.map { Move(from, it) } }
+                .filter { FreeCell.isLegal(session.state, it) }
+                .randomOrNull(random)
+                ?.let(session::play)
+        }.take(300).firstOrNull { it.isStuck }
     }
 
     /** Solves a deal by best-first search, preferring tables with more cards home and fewer buried low cards. */
@@ -152,5 +190,6 @@ class GameScreenTest {
 
     private companion object {
         const val TITLE = "Leave this game?"
+        const val STUCK_TITLE = "No moves left"
     }
 }

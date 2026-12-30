@@ -8,6 +8,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
@@ -54,16 +55,27 @@ import zazen.engine.Suit
 private const val MOVING_Z = 100f
 private const val HELD_Z = 200f
 
+/** Side to side and back to rest, as a fraction of the card's width. */
+private val SHAKE = keyframes {
+    durationMillis = 300
+    -0.07f at 50
+    0.07f at 120
+    -0.04f at 190
+    0.03f at 250
+}
+
 private typealias CardPosition = Animatable<Offset, AnimationVector2D>
 
 /**
  * Draws the table. Every card is a direct child of this one layout, never of a pile,
  * so a card keeps its identity and animates freely when it changes pile.
+ *
+ * [onCardTap] returns whether the card could move; if not, the card shakes.
  */
 @Composable
 fun Board(
     session: GameSession,
-    onCardTap: (PileId, Int) -> Unit,
+    onCardTap: (PileId, Int) -> Boolean,
     onMove: (Move) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -187,7 +199,7 @@ private fun AnimatedCard(
     deckPosition: Offset,
     takeCue: () -> Cue,
     cardSize: DpSize,
-    onTap: () -> Unit,
+    onTap: () -> Boolean,
     onDragStart: () -> Unit,
     onDrag: (Offset) -> Unit,
     onDragEnd: () -> Unit,
@@ -206,6 +218,8 @@ private fun AnimatedCard(
         }
     }
     val moving = position.isRunning || position.targetValue != item.position
+    val shake = remember { Animatable(0f) }
+    val shakeScope = rememberCoroutineScope()
     val lift by animateFloatAsState(if (held) 1f else 0f, label = "lift")
 
     // The gesture detector outlives recomposition, so it must look up the latest callbacks.
@@ -220,7 +234,7 @@ private fun AnimatedCard(
             .size(cardSize)
             // Read inside the layer block, so animating redraws without recomposing.
             .graphicsLayer {
-                translationX = position.value.x
+                translationX = position.value.x + shake.value * size.width
                 translationY = position.value.y
                 scaleX = 1f + 0.05f * lift
                 scaleY = scaleX
@@ -231,7 +245,9 @@ private fun AnimatedCard(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 enabled = item.pile.kind != PileKind.FOUNDATION,
-                onClick = onTap,
+                onClick = {
+                    if (!onTap()) shakeScope.launch { shake.animateTo(0f, SHAKE) }
+                },
             )
             .pointerInput(Unit) {
                 detectDragGestures(

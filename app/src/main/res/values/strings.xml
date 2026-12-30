@@ -9,6 +9,8 @@
     <string name="new_deal">New deal</string>
     <string name="restart">Restart</string>
     <string name="cancel">Cancel</string>
+    <string name="stuck_title">No moves left</string>
+    <string name="stuck_message">Undo to try another way, or start again.</string>
     <string name="won_title">Solved</string>
     <string name="card_description">%1$s of %2$s</string>
     <plurals name="won_message">

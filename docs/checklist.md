@@ -17,8 +17,8 @@ What the app needs to be feature complete. Version 1.0 is a polished FreeCell; o
 - [x] Restart the current deal
 - [x] Confirm before abandoning a game in progress
 - [ ] Redo
-- [ ] Shake a tapped card that can't move
-- [ ] Say when no moves are left, and offer undo or restart
+- [x] Shake a tapped card that can't move
+- [x] Say when no moves are left, and offer undo or restart
 - [ ] Finish automatically once the rest of the game is only moves to the foundations
 - [ ] Highlight the pile a dragged card would land on
 

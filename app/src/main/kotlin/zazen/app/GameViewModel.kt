@@ -41,9 +41,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         session.play(move)?.let(::update)
     }
 
-    /** Moves the tapped card, and everything on top of it, to the best legal place. */
-    fun onCardTapped(pile: PileId, count: Int) {
-        session.rules.suggestMove(session.state, pile, count)?.let(::play)
+    /** Moves the tapped card, and everything on top of it, to the best legal place. Returns false if there is none. */
+    fun onCardTapped(pile: PileId, count: Int): Boolean {
+        val move = session.rules.suggestMove(session.state, pile, count) ?: return false
+        play(move)
+        return true
     }
 
     private fun update(next: GameSession) {

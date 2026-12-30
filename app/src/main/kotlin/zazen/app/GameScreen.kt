@@ -24,12 +24,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 @Composable
 fun GameScreen(viewModel: GameViewModel = viewModel()) {
     val session = viewModel.session
-    // Lets the last cards land before the win dialog covers them.
-    var showWin by remember(session) { mutableStateOf(false) }
+    // Lets the last cards land before a dialog covers them.
+    var showEnding by remember(session) { mutableStateOf(false) }
     LaunchedEffect(session) {
-        if (session.isWon) {
+        if (session.isWon || session.isStuck) {
             session.lastTurn?.let { pause(Choreography.duration(it)) }
-            showWin = true
+            showEnding = true
         }
     }
     var askBeforeLeaving by rememberSaveable { mutableStateOf(false) }
@@ -68,7 +68,16 @@ fun GameScreen(viewModel: GameViewModel = viewModel()) {
         )
     }
 
-    if (showWin) {
+    if (showEnding && session.isStuck) {
+        StuckDialog(
+            onUndo = viewModel::undo,
+            onRestart = viewModel::restart,
+            onNewDeal = viewModel::newGame,
+            onDismiss = { showEnding = false },
+        )
+    }
+
+    if (showEnding && session.isWon) {
         AlertDialog(
             onDismissRequest = {},
             title = { Text(stringResource(R.string.won_title)) },
@@ -101,6 +110,25 @@ private fun AbandonDialog(onNewDeal: () -> Unit, onRestart: () -> Unit, onCancel
         dismissButton = {
             Row {
                 TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
+                TextButton(onClick = onRestart) { Text(stringResource(R.string.restart)) }
+            }
+        },
+    )
+}
+
+/** Can be dismissed, to look over the table and undo from there. */
+@Composable
+private fun StuckDialog(onUndo: () -> Unit, onRestart: () -> Unit, onNewDeal: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.stuck_title)) },
+        text = { Text(stringResource(R.string.stuck_message)) },
+        confirmButton = {
+            TextButton(onClick = onUndo) { Text(stringResource(R.string.undo)) }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = onNewDeal) { Text(stringResource(R.string.new_deal)) }
                 TextButton(onClick = onRestart) { Text(stringResource(R.string.restart)) }
             }
         },

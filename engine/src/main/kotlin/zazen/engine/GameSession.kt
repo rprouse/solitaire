@@ -20,6 +20,9 @@ data class GameSession(
     val canUndo: Boolean get() = history.isNotEmpty()
     val isWon: Boolean get() = rules.isWon(state)
 
+    /** True when no legal move is left. The game may be unwinnable long before this. */
+    val isStuck: Boolean get() = !isWon && !rules.hasMoves(state)
+
     /**
      * Plays [move] followed by any safe automatic moves, as a single undo step.
      * Returns null if the move is illegal.
