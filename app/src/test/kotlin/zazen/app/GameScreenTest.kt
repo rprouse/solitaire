@@ -184,6 +184,19 @@ class GameScreenTest {
     }
 
     @Test
+    fun `the light theme can be chosen in settings`() {
+        show()
+        assertTrue("dark at first, like the sudoku app", viewModel.darkTheme)
+        openFromMenu("Settings")
+        click("Dark theme")
+        assertFalse(GameViewModel(application).darkTheme)
+        screenshot("settings-light", compose.onRoot())
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitForIdle()
+        screenshot("board-light", compose.onRoot())
+    }
+
+    @Test
     fun `vibration can be switched off in settings`() {
         show()
         tapFirstColumn()
@@ -329,7 +342,7 @@ class GameScreenTest {
 
     private fun setApp(viewModel: GameViewModel) = compose.setContent {
         CompositionLocalProvider(LocalHapticFeedback provides haptics) {
-            ZazenTheme { ZazenApp(viewModel) }
+            ZazenTheme(viewModel.darkTheme) { ZazenApp(viewModel) }
         }
     }
 

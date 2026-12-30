@@ -36,6 +36,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     var autoMoves by mutableStateOf(prefs.getBoolean(KEY_AUTO_MOVES, true))
         private set
 
+    var darkTheme by mutableStateOf(prefs.getBoolean(KEY_DARK_THEME, true))
+        private set
+
     var haptics by mutableStateOf(prefs.getBoolean(KEY_HAPTICS, true))
         private set
 
@@ -99,6 +102,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         save()
     }
 
+    fun changeDarkTheme(enabled: Boolean) {
+        darkTheme = enabled
+        save()
+    }
+
     fun changeHaptics(enabled: Boolean) {
         haptics = enabled
         save()
@@ -121,6 +129,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             .putInt(KEY_BEST_STREAK, statistics.bestStreak)
             .putBoolean(KEY_AUTO_MOVES, autoMoves)
             .putBoolean(KEY_HAPTICS, haptics)
+            .putBoolean(KEY_DARK_THEME, darkTheme)
             .apply()
     }
 
@@ -135,5 +144,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         const val KEY_BEST_STREAK = "best_streak"
         const val KEY_AUTO_MOVES = "auto_moves"
         const val KEY_HAPTICS = "haptics"
+        const val KEY_DARK_THEME = "dark_theme"
     }
 }

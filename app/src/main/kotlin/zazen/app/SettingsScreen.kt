@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.dp
 fun SettingsScreen(
     autoMoves: Boolean,
     onAutoMovesChange: (Boolean) -> Unit,
+    darkTheme: Boolean,
+    onDarkThemeChange: (Boolean) -> Unit,
     haptics: Boolean,
     onHapticsChange: (Boolean) -> Unit,
     onBack: () -> Unit,
@@ -31,6 +33,7 @@ fun SettingsScreen(
             checked = autoMoves,
             onChange = onAutoMovesChange,
         )
+        SwitchRow(stringResource(R.string.dark_theme), null, darkTheme, onDarkThemeChange)
         SwitchRow(
             title = stringResource(R.string.haptics),
             summary = stringResource(R.string.haptics_summary),
@@ -41,7 +44,7 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SwitchRow(title: String, summary: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun SwitchRow(title: String, summary: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -52,11 +55,13 @@ private fun SwitchRow(title: String, summary: String, checked: Boolean, onChange
     ) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                summary,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
+            if (summary != null) {
+                Text(
+                    summary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         }
         // The whole row is the control, so the switch itself takes no input.
         Switch(checked, onCheckedChange = null)

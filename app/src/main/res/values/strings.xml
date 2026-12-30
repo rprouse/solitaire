@@ -9,6 +9,7 @@
     <string name="settings">Settings</string>
     <string name="auto_moves">Automatic moves</string>
     <string name="auto_moves_summary">Send cards home once they can\'t be needed any more. When every card left can go home, the game always finishes itself.</string>
+    <string name="dark_theme">Dark theme</string>
     <string name="haptics">Vibration</string>
     <string name="haptics_summary">A light tap when you pick up or place a card, and a stronger one when you win.</string>
     <string name="statistics">Statistics</string>
@@ -30,7 +31,7 @@
     <string name="help_runs_title">Moving several cards</string>
     <string name="help_runs">Cards already in order, with colours alternating, can move together. The more free cells and columns you have empty, the more cards you can move at once. With nothing empty, you can only move one.</string>
     <string name="help_controls_title">Tap or drag</string>
-    <string name="help_controls">Tap a card to send it to the best place it can go, or drag it where you want. A gold outline shows where a dragged card will land. A tapped card that can\'t move shakes.</string>
+    <string name="help_controls">Tap a card to send it to the best place it can go, or drag it where you want. A pink outline shows where a dragged card will land. A tapped card that can\'t move shakes.</string>
     <string name="help_auto_title">Automatic moves</string>
     <string name="help_auto">Cards you can\'t need any more go to the foundations by themselves. You can turn this off in the settings. Undo takes them back along with your own move.</string>
     <string name="help_tip_title">A tip</string>

@@ -363,7 +363,7 @@ private fun DropHighlight(position: Offset, cardSize: DpSize) {
                 translationY = position.y
             }
             .testTag(DROP_TARGET_TAG)
-            .border(3.dp, HighlightColor, RoundedCornerShape(cardSize.width * 0.1f)),
+            .border(3.dp, LocalTableColors.current.dropHighlight, RoundedCornerShape(cardSize.width * 0.1f)),
     )
 }
 
@@ -381,7 +381,7 @@ private fun EmptySlot(origin: Offset, cardSize: DpSize, suit: Suit?) {
                 translationX = origin.x
                 translationY = origin.y
             }
-            .border(1.5.dp, SlotColor, RoundedCornerShape(cardSize.width * 0.1f)),
+            .border(1.5.dp, LocalTableColors.current.slot, RoundedCornerShape(cardSize.width * 0.1f)),
         contentAlignment = Alignment.Center,
     ) {
         if (suit != null) SuitHint(suit, cardSize.width)

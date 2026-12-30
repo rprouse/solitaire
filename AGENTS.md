@@ -23,6 +23,7 @@ Zazen Solitaire: an MIT-licensed, Android-only solitaire app in Kotlin and Jetpa
 - Card positions come only from `BoardLayout`, as a pure function of game state. Don't animate a move by hand: change the state and let the cards follow.
 - Read animated values inside `graphicsLayer {}`, not during composition.
 - Every rule needs an engine test. The published layouts of deals 1 and 617 must keep passing, or deal numbers stop matching other FreeCell games.
+- Colours come from `MaterialTheme.colorScheme` or `LocalTableColors`, never as literals in a composable. Check changes in both themes.
 - User-visible text goes in `strings.xml`.
 - AGP has Kotlin support built in, so don't add the `kotlin-android` plugin.
 - Dependency versions live in `gradle/libs.versions.toml`.

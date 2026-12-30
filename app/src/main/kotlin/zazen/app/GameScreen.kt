@@ -10,14 +10,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -36,7 +33,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import zazen.engine.GameSession
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GameScreen(viewModel: GameViewModel, onOpen: (Screen) -> Unit) {
     val session = viewModel.session
@@ -57,32 +53,28 @@ fun GameScreen(viewModel: GameViewModel, onOpen: (Screen) -> Unit) {
     }
     var askBeforeLeaving by rememberSaveable { mutableStateOf(false) }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    // Small enough to leave room for the buttons on narrow phones.
-                    Text(
-                        stringResource(R.string.deal_title, session.dealNumber),
-                        maxLines = 1,
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                },
-                actions = {
-                    IconButton(onClick = viewModel::undo, enabled = session.canUndo && !session.isWon) {
-                        Icon(painterResource(R.drawable.ic_undo), stringResource(R.string.undo))
-                    }
-                    IconButton(onClick = viewModel::redo, enabled = session.canRedo) {
-                        Icon(painterResource(R.drawable.ic_redo), stringResource(R.string.redo))
-                    }
-                    TextButton(
-                        onClick = { if (viewModel.isUnfinished) askBeforeLeaving = true else viewModel.newGame() },
-                    ) {
-                        Text(stringResource(R.string.new_game))
-                    }
-                    OverflowMenu(onOpen)
-                },
+    ClearScaffold(
+        title = {
+            // Small enough to leave room for the buttons on narrow phones.
+            Text(
+                stringResource(R.string.deal_title, session.dealNumber),
+                maxLines = 1,
+                style = MaterialTheme.typography.titleMedium,
             )
+        },
+        actions = {
+            IconButton(onClick = viewModel::undo, enabled = session.canUndo && !session.isWon) {
+                Icon(painterResource(R.drawable.ic_undo), stringResource(R.string.undo))
+            }
+            IconButton(onClick = viewModel::redo, enabled = session.canRedo) {
+                Icon(painterResource(R.drawable.ic_redo), stringResource(R.string.redo))
+            }
+            TextButton(
+                onClick = { if (viewModel.isUnfinished) askBeforeLeaving = true else viewModel.newGame() },
+            ) {
+                Text(stringResource(R.string.new_game))
+            }
+            OverflowMenu(onOpen)
         },
     ) { padding ->
         // Fades in once the ring has formed. Already visible when coming back to a finished game.
@@ -134,7 +126,11 @@ fun GameScreen(viewModel: GameViewModel, onOpen: (Screen) -> Unit) {
 @Composable
 private fun WinMessage(session: GameSession, onNewDeal: () -> Unit, modifier: Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(stringResource(R.string.won_title), style = MaterialTheme.typography.headlineMedium)
+        Text(
+            stringResource(R.string.won_title),
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.headlineMedium,
+        )
         Text(
             pluralStringResource(R.plurals.won_message, session.moveCount, session.dealNumber, session.moveCount),
             color = MaterialTheme.colorScheme.onSurfaceVariant,

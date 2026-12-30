@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Keep in step with TableColor in Theme.kt -->
-    <color name="table">#24403A</color>
+    <!-- The dark background in Theme.kt -->
+    <color name="window">#1E1B18</color>
+    <!-- Behind the icon and the splash screen, as in the sudoku app -->
+    <color name="sage">#7D8C6E</color>
 </resources>

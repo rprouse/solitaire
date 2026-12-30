@@ -2,6 +2,7 @@ package zazen.app
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +29,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import zazen.engine.Card
 import zazen.engine.FreeCell
 import zazen.engine.GameSession
@@ -228,7 +230,8 @@ class BoardTest {
     /** Saves build/screenshots/board.png for a quick look without a device. */
     @Test
     fun `board renders`() {
-        compose.setContent { ZazenTheme { ZazenApp() } }
+        val viewModel = GameViewModel(RuntimeEnvironment.getApplication())
+        compose.setContent { ZazenTheme { ZazenApp(viewModel) } }
         screenshot("board")
     }
 
@@ -254,7 +257,7 @@ class BoardTest {
                             move != null
                         },
                         onMove = { session = session.play(it) ?: session },
-                        modifier = Modifier.background(TableColor),
+                        modifier = Modifier.background(MaterialTheme.colorScheme.background),
                     )
                 }
             }

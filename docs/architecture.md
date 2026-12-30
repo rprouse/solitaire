@@ -39,6 +39,12 @@ Haptics go through Compose's `LocalHapticFeedback` with the names in `Haptics.kt
 
 Animated positions are read inside `graphicsLayer`, so a moving card is redrawn without being recomposed.
 
+## Look
+
+The look is shared with the [sudoku app](https://github.com/rprouse/sudoku): warm earth tones, a sage accent and a watercolour cherry branch in the top right corner, in light and dark. Dark is the default, and the choice is the game's own, not the system's.
+
+`ZazenTheme` maps the palette onto Material's colours, and `LocalTableColors` adds those for cards, table and blossom. `SakuraBranch` redraws the sudoku app's SVG in Compose, because its blur filter has no equivalent before Android 12. It sits behind every screen in `ZazenApp`, so screens use `ClearScaffold` and have no background of their own.
+
 ## Adding a game
 
 1. Implement `Ruleset` in `engine`, with tests.

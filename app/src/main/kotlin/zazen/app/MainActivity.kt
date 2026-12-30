@@ -5,17 +5,25 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 
 class MainActivity : ComponentActivity() {
+    private val viewModel: GameViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // The table is always dark, so system bar icons are always light.
-        val bars = SystemBarStyle.dark(Color.Transparent.toArgb())
-        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         setContent {
-            ZazenTheme { ZazenApp() }
+            val dark = viewModel.darkTheme
+            // Follows the game's own theme, not the system's, so the bar icons stay readable.
+            LaunchedEffect(dark) {
+                val clear = Color.Transparent.toArgb()
+                val bars = if (dark) SystemBarStyle.dark(clear) else SystemBarStyle.light(clear, clear)
+                enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+            }
+            ZazenTheme(dark) { ZazenApp(viewModel) }
         }
     }
 }

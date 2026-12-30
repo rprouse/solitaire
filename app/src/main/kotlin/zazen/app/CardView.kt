@@ -35,15 +35,16 @@ fun CardFace(card: Card, width: Dp, modifier: Modifier = Modifier) {
         stringArrayResource(R.array.ranks)[card.rank - 1],
         stringArrayResource(R.array.suits)[card.suit.ordinal],
     )
-    val color = if (card.suit.isRed) RedSuitColor else BlackSuitColor
+    val colors = LocalTableColors.current
+    val color = if (card.suit.isRed) colors.redSuit else colors.blackSuit
     val shape = RoundedCornerShape(width * 0.1f)
     val symbol = card.suit.glyph
 
     Box(
         modifier
             .fillMaxSize()
-            .background(CardColor, shape)
-            .border(1.dp, CardEdgeColor, shape)
+            .background(colors.card, shape)
+            .border(1.dp, colors.cardEdge, shape)
             .padding(horizontal = width * 0.07f)
             .clearAndSetSemantics { contentDescription = description },
     ) {
@@ -61,7 +62,7 @@ fun CardFace(card: Card, width: Dp, modifier: Modifier = Modifier) {
 /** The faint suit that marks an empty foundation. Decorative, so hidden from TalkBack. */
 @Composable
 fun SuitHint(suit: Suit, width: Dp, modifier: Modifier = Modifier) {
-    Text(suit.glyph, modifier.clearAndSetSemantics {}, SlotColor, style = glyphStyle(width * 0.64f))
+    Text(suit.glyph, modifier.clearAndSetSemantics {}, LocalTableColors.current.slot, style = glyphStyle(width * 0.64f))
 }
 
 @Composable
