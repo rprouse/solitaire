@@ -1,6 +1,10 @@
 package zazen.app
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
@@ -16,29 +20,39 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import zazen.engine.GameSession
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GameScreen(viewModel: GameViewModel, onStatistics: () -> Unit, onSettings: () -> Unit) {
     val session = viewModel.session
     val haptics = LocalHapticFeedback.current
-    // Lets the last cards land before a dialog covers them.
-    var showEnding by remember(session) { mutableStateOf(false) }
+    var showStuck by remember(session) { mutableStateOf(false) }
     LaunchedEffect(session) {
-        if (session.isWon || session.isStuck) {
+        val celebrate = session.isWon && !viewModel.celebrated
+        if (celebrate || session.isStuck) {
+            // Lets the last cards land first.
             session.lastTurn?.let { pause(Choreography.duration(it)) }
-            showEnding = true
-            if (session.isWon) haptics.performHapticFeedback(Haptics.Win)
+            if (celebrate) {
+                haptics.performHapticFeedback(Haptics.Win)
+                viewModel.celebrate()
+            } else {
+                showStuck = true
+            }
         }
     }
     var askBeforeLeaving by rememberSaveable { mutableStateOf(false) }
@@ -71,7 +85,26 @@ fun GameScreen(viewModel: GameViewModel, onStatistics: () -> Unit, onSettings: (
             )
         },
     ) { padding ->
-        Board(session, viewModel::onCardTapped, viewModel::play, Modifier.padding(padding))
+        // Fades in once the ring has formed. Already visible when coming back to a finished game.
+        val messageAlpha = animateFloatAsState(
+            if (viewModel.celebrated) 1f else 0f,
+            if (viewModel.celebrated) tween(600, delayMillis = Choreography.RING) else snap(),
+            label = "win message",
+        )
+        val messageVisible by remember { derivedStateOf { messageAlpha.value > 0f } }
+        Board(
+            session,
+            viewModel::onCardTapped,
+            viewModel::play,
+            Modifier.padding(padding),
+            ringContent = if (!viewModel.celebrated) null else {
+                {
+                    if (messageVisible) {
+                        WinMessage(session, viewModel::newGame, Modifier.graphicsLayer { alpha = messageAlpha.value })
+                    }
+                }
+            },
+        )
     }
 
     if (askBeforeLeaving) {
@@ -88,33 +121,27 @@ fun GameScreen(viewModel: GameViewModel, onStatistics: () -> Unit, onSettings: (
         )
     }
 
-    if (showEnding && session.isStuck) {
+    if (showStuck) {
         StuckDialog(
             onUndo = viewModel::undo,
             onRestart = viewModel::restart,
             onNewDeal = viewModel::newGame,
-            onDismiss = { showEnding = false },
+            onDismiss = { showStuck = false },
         )
     }
+}
 
-    if (showEnding && session.isWon) {
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text(stringResource(R.string.won_title)) },
-            text = {
-                Text(
-                    pluralStringResource(
-                        R.plurals.won_message,
-                        session.moveCount,
-                        session.dealNumber,
-                        session.moveCount,
-                    ),
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = viewModel::newGame) { Text(stringResource(R.string.new_game)) }
-            },
+@Composable
+private fun WinMessage(session: GameSession, onNewDeal: () -> Unit, modifier: Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(stringResource(R.string.won_title), style = MaterialTheme.typography.headlineMedium)
+        Text(
+            pluralStringResource(R.plurals.won_message, session.moveCount, session.dealNumber, session.moveCount),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.bodyMedium,
         )
+        TextButton(onClick = onNewDeal) { Text(stringResource(R.string.new_deal)) }
     }
 }
 

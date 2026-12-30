@@ -39,6 +39,23 @@ class BoardLayoutTest {
     }
 
     @Test
+    fun `the ring stays on the board and keeps its middle clear`() {
+        for (board in listOf(Size(1000f, 2000f), Size(2000f, 900f))) {
+            val ring = BoardLayout(board)
+            // Turned cards reach no further than their half diagonal.
+            val reach = Offset(ring.cardSize.width, ring.cardSize.height).getDistance() / 2
+            val middle = Offset(board.width / 2, board.height / 2)
+            for (i in 0 until 52) {
+                val center = ring.ringPosition(i, 52) + Offset(ring.cardSize.width / 2, ring.cardSize.height / 2)
+                val distance = (center - middle).getDistance()
+                assertTrue(distance + ring.cardSize.height / 2 <= minOf(board.width, board.height) / 2)
+                assertTrue(distance - reach > 0)
+                assertTrue(ring.ringRotation(i, 52) in -180f..180f)
+            }
+        }
+    }
+
+    @Test
     fun `long columns stay on the board`() {
         for (board in listOf(Size(1000f, 2000f), Size(2000f, 900f))) {
             val squeezed = BoardLayout(board)

@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -81,6 +83,8 @@ private typealias CardPosition = Animatable<Offset, AnimationVector2D>
  * so a card keeps its identity and animates freely when it changes pile.
  *
  * [onCardTap] returns whether the card could move; if not, the card shakes.
+ *
+ * Giving [ringContent] gathers the cards of a won game into a ring around it.
  */
 @Composable
 fun Board(
@@ -88,6 +92,7 @@ fun Board(
     onCardTap: (PileId, Int) -> Boolean,
     onMove: (Move) -> Unit,
     modifier: Modifier = Modifier,
+    ringContent: (@Composable () -> Unit)? = null,
 ) {
     val state = session.state
     BoxWithConstraints(modifier.fillMaxSize()) {
@@ -102,7 +107,10 @@ fun Board(
         }
 
         // A stable order keeps each card's composition, and so its animation, in place.
-        val placed = remember(state, layout) { placeCards(state, layout) }
+        val inRing = ringContent != null
+        val placed = remember(state, layout, inRing) {
+            placeCards(state, layout).let { if (inRing) formRing(it, layout) else it }
+        }
         // Rebuilt with the layout, so that rotating or resizing snaps instead of flying.
         val positions: Map<Card, CardPosition> = remember(layout) {
             placed.associate { it.card to Animatable(it.position, Offset.VectorConverter) }
@@ -166,7 +174,11 @@ fun Board(
                     layout = layout,
                     takeCue = {
                         val cue = choreography.take(item.card)
-                        if (released.remove(item.card) && cue.stop == null) Choreography.AT_ONCE else cue
+                        when {
+                            inRing -> Cue(Choreography.ringDelay(item.card))
+                            released.remove(item.card) && cue.stop == null -> Choreography.AT_ONCE
+                            else -> cue
+                        }
                     },
                     cardSize = cardSize,
                     onTap = {
@@ -182,6 +194,15 @@ fun Board(
                 )
             }
         }
+
+        if (ringContent != null) {
+            val interior = with(LocalDensity.current) { layout.ringInterior.toDp() }
+            Box(
+                // Free to grow taller than the square, as there is room above and below it.
+                Modifier.align(Alignment.Center).width(interior).wrapContentHeight(unbounded = true),
+                contentAlignment = Alignment.Center,
+            ) { ringContent() }
+        }
     }
 }
 
@@ -195,6 +216,7 @@ private data class PlacedCard(
     val index: Int,
     val count: Int,
     val position: Offset,
+    val rotation: Float = 0f,
 )
 
 private fun placeCards(state: GameState, layout: BoardLayout): List<PlacedCard> =
@@ -203,6 +225,16 @@ private fun placeCards(state: GameState, layout: BoardLayout): List<PlacedCard> 
             PlacedCard(card, pile, i, cards.size - i, layout.cardPosition(pile, i, cards.size))
         }
     }.sortedWith(compareBy({ it.card.suit }, { it.card.rank }))
+
+/** [cards] are sorted by suit and rank, and go round the ring in that order. */
+private fun formRing(cards: List<PlacedCard>, layout: BoardLayout): List<PlacedCard> =
+    cards.mapIndexed { i, item ->
+        item.copy(
+            index = i,
+            position = layout.ringPosition(i, cards.size),
+            rotation = layout.ringRotation(i, cards.size),
+        )
+    }
 
 /**
  * Cards held under a finger: [lead] is the one touched and the rest of its run follows.
@@ -266,6 +298,11 @@ private fun AnimatedCard(
         }
     }
     val moving = position.isRunning || position.targetValue != item.position
+    val rotation by animateFloatAsState(
+        item.rotation,
+        tween(500, delayMillis = if (item.rotation == 0f) 0 else Choreography.ringDelay(item.card)),
+        label = "rotation",
+    )
     val shake = remember { Animatable(0f) }
     val shakeScope = rememberCoroutineScope()
     val lift by animateFloatAsState(if (held) 1f else 0f, label = "lift")
@@ -284,6 +321,7 @@ private fun AnimatedCard(
             .graphicsLayer {
                 translationX = position.value.x + shake.value * size.width
                 translationY = position.value.y
+                rotationZ = rotation
                 scaleX = 1f + 0.05f * lift
                 scaleY = scaleX
                 shadowElevation = 8.dp.toPx() * lift

@@ -10,8 +10,6 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -30,6 +28,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 import zazen.engine.Card
 import zazen.engine.FreeCell
 import zazen.engine.GameSession
@@ -103,7 +102,7 @@ class GameScreenTest {
     }
 
     @Test
-    fun `win dialog waits for the last cards to land`() {
+    fun `winning forms the ring once the last cards have landed`() {
         val won = solvedGame()
         val viewModel = showOneMoveBefore(won)
         assertFalse(viewModel.session.isWon)
@@ -120,9 +119,21 @@ class GameScreenTest {
         assertEquals(listOf(Haptics.Win), haptics.felt)
         assertEquals(Statistics(played = 1, won = 1, currentStreak = 1, bestStreak = 1), viewModel.statistics)
 
-        // The top bar has a New as well, behind the dialog.
-        compose.onNode(hasText("New") and hasAnyAncestor(isDialog())).performClick()
+        screenshot("win", compose.onRoot())
+
+        // Looking elsewhere and coming back doesn't celebrate again.
+        openFromMenu("Statistics")
+        compose.onNodeWithText("100%").assertIsDisplayed()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.mainClock.advanceTimeBy(100)
+        compose.onNodeWithText("Solved").assertIsDisplayed()
+        compose.mainClock.autoAdvance = true
         compose.waitForIdle()
+        assertEquals(1, haptics.felt.size)
+
+        click("New deal")
+        compose.onNodeWithText("Solved").assertDoesNotExist()
         assertEquals(1, viewModel.statistics.played)
         assertEquals(1, GameViewModel(application).statistics.won)
     }
@@ -176,6 +187,19 @@ class GameScreenTest {
         assertFalse(viewModel.autoMoves)
         assertFalse(GameViewModel(application).autoMoves)
         screenshot("settings", compose.onRoot())
+    }
+
+    @Test
+    @Config(qualifiers = "w891dp-h411dp-land-xxhdpi")
+    fun `a game won earlier opens finished, in landscape too`() {
+        application.getSharedPreferences("game", Context.MODE_PRIVATE)
+            .edit().putString("session", SavedGame.encode(solvedGame())).commit()
+        setApp(GameViewModel(application))
+        compose.waitForIdle()
+        compose.onNodeWithText("Solved").assertIsDisplayed()
+        compose.onNodeWithText("New deal").assertIsDisplayed()
+        assertTrue(haptics.felt.isEmpty())
+        screenshot("win-landscape", compose.onRoot())
     }
 
     @Test

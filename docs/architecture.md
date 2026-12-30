@@ -31,6 +31,8 @@ Moves, undo and new deals therefore share one animation path. This depends on ca
 
 `Choreography` compares the old and new session and gives cards a cue: when to set off, and whether to leave the table first. New deals are swept away and dealt row by row, runs follow their lead card, and automatic moves wait for the player's move. Undo and restart have no cues, so they happen at once. Input is never blocked while cards are moving.
 
+A win uses the same path: the cards are given new positions in an open ring, an ensō, with the result shown inside it. `GameViewModel.celebrated` makes sure this plays once per win.
+
 Dragging writes to those same positions directly. On release the cards simply spring from wherever they are: to a new pile if the move was legal, or back home if not. If the game state changes mid-drag, for example through undo, the drag is dropped.
 
 Haptics go through Compose's `LocalHapticFeedback` with the names in `Haptics.kt`. `ZazenApp` replaces it with a silent one when the setting is off, so nothing else needs to check.

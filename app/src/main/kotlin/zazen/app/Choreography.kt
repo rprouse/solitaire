@@ -4,6 +4,7 @@ import zazen.engine.Card
 import zazen.engine.GameSession
 import zazen.engine.PileId
 import zazen.engine.PileKind
+import zazen.engine.Suit
 import zazen.engine.Turn
 
 /**
@@ -31,6 +32,11 @@ class Choreography private constructor(cues: Map<Card, Cue>) {
         /** How long cards take to be swept away before a new deal. */
         const val SWEEP = 220
 
+        private const val RING_STEP = 22
+
+        /** How long the ring takes to form after a win. */
+        const val RING = 1_600
+
         private const val DEAL_STEP = 14
         private const val RUN_STEP = 35
         private const val AUTO_START = 160
@@ -52,6 +58,10 @@ class Choreography private constructor(cues: Map<Card, Cue>) {
         /** Roughly how long [turn] takes until its last card has landed. */
         fun duration(turn: Turn): Int =
             LANDING + if (turn.autoMoves.isEmpty()) 0 else AUTO_START + AUTO_STEP * turn.autoMoves.size
+
+        /** When [card] leaves its foundation for the ring: kings first, taking the suits in turn. */
+        fun ringDelay(card: Card): Int =
+            ((Card.KING - card.rank) * Suit.entries.size + card.suit.ordinal) * RING_STEP
 
         /** Row by row across the columns, as a dealer would. */
         private fun dealCues(session: GameSession): Map<Card, Cue> =

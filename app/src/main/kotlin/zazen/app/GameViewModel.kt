@@ -39,6 +39,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     var haptics by mutableStateOf(prefs.getBoolean(KEY_HAPTICS, true))
         private set
 
+    /**
+     * Whether the win animation has started for this game. Not saved: a game that was already
+     * won when the app opens is shown as finished, without repeating it.
+     */
+    var celebrated by mutableStateOf(session.isWon)
+        private set
+
     /** Whether a move has been made in this deal, even if since undone or restarted. */
     private var started = prefs.getBoolean(KEY_STARTED, session.canUndo || session.canRedo)
 
@@ -83,6 +90,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         return true
     }
 
+    fun celebrate() {
+        celebrated = true
+    }
+
     fun changeAutoMoves(enabled: Boolean) {
         autoMoves = enabled
         save()
@@ -95,6 +106,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun update(next: GameSession) {
         session = next
+        celebrated = false
         save()
     }
 

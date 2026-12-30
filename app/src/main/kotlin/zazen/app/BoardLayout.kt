@@ -3,6 +3,9 @@ package zazen.app
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
 import zazen.engine.FreeCell
 import zazen.engine.PileId
 import zazen.engine.PileKind
@@ -48,6 +51,29 @@ class BoardLayout(private val board: Size) {
         return origin.copy(y = origin.y + fan * index)
     }
 
+    private val ringRadius = (minOf(board.width, board.height) - cardSize.height) / 2 - gap
+
+    /** The side of the largest square that fits inside the ring of cards. */
+    val ringInterior: Float = (ringRadius - cardSize.height / 2) * sqrt(2f)
+
+    /** Direction from the centre of the ring to card [index] of [count], in degrees clockwise from the right. */
+    private fun ringAngle(index: Int, count: Int) = RING_START + RING_SWEEP * index / (count - 1)
+
+    /** Places a won game's cards in an enso, a circle left slightly open. */
+    fun ringPosition(index: Int, count: Int): Offset {
+        val angle = Math.toRadians(ringAngle(index, count).toDouble())
+        return Offset(
+            x = (board.width - cardSize.width) / 2 + ringRadius * cos(angle).toFloat(),
+            y = (board.height - cardSize.height) / 2 + ringRadius * sin(angle).toFloat(),
+        )
+    }
+
+    /** Turns a card in the ring so that its top points outwards, by at most half a turn. */
+    fun ringRotation(index: Int, count: Int): Float {
+        val rotation = ringAngle(index, count) + 90
+        return if (rotation > 180) rotation - 360 else rotation
+    }
+
     /**
      * The pile among [candidates] that a card dropped at [card] covers most, or null if it
      * covers none of them well enough. A column accepts drops anywhere along its length.
@@ -72,6 +98,8 @@ class BoardLayout(private val board: Size) {
     }
 
     private companion object {
+        const val RING_START = -60f
+        const val RING_SWEEP = 330f
         const val MIN_OVERLAP = 0.25f
         const val ASPECT = 1.45f
         const val MAX_FAN = 0.38f

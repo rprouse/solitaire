@@ -26,7 +26,7 @@ What the app needs to be feature complete. Version 1.0 is a polished FreeCell; o
 
 - [x] Deal cards out one after another
 - [x] Stagger runs and automatic moves so each card can be followed
-- [ ] Win animation
+- [x] Win animation
 - [x] Haptics on pick up, drop and win
 - [ ] Landscape layout that uses the space well
 - [ ] Final app icon, and a splash screen to match
