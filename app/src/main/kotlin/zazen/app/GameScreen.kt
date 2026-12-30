@@ -39,18 +39,16 @@ fun GameScreen(viewModel: GameViewModel, onOpen: (Screen) -> Unit) {
     val session = viewModel.session
     val haptics = LocalHapticFeedback.current
     var showStuck by remember(session) { mutableStateOf(false) }
+    var landed by remember(session) { mutableStateOf(false) }
     LaunchedEffect(session) {
-        val celebrate = session.isWon && !viewModel.celebrated
-        if (celebrate || session.isStuck) {
-            // Lets the last cards land first.
-            session.lastTurn?.let { pause(Choreography.duration(it)) }
-            if (celebrate) {
-                haptics.performHapticFeedback(Haptics.Win)
-                viewModel.celebrate()
-            } else {
-                showStuck = true
-            }
+        // Messages wait for the last cards to land.
+        session.lastTurn?.let { pause(Choreography.duration(it)) }
+        landed = true
+        if (session.isWon && !viewModel.celebrated) {
+            haptics.performHapticFeedback(Haptics.Win)
+            viewModel.celebrate()
         }
+        showStuck = session.isStuck
     }
     var askBeforeLeaving by rememberSaveable { mutableStateOf(false) }
 
@@ -137,7 +135,7 @@ fun GameScreen(viewModel: GameViewModel, onOpen: (Screen) -> Unit) {
     }
 
     when (viewModel.hint) {
-        Hint.Unwinnable -> StuckDialog(
+        Hint.Unwinnable -> if (landed) StuckDialog(
             title = R.string.unwinnable_title,
             message = R.string.unwinnable_message,
             onUndo = viewModel::undo,

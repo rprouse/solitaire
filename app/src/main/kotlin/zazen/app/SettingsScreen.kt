@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.dp
 fun SettingsScreen(
     autoMoves: Boolean,
     onAutoMovesChange: (Boolean) -> Unit,
+    lossWarning: Boolean,
+    onLossWarningChange: (Boolean) -> Unit,
     darkTheme: Boolean,
     onDarkThemeChange: (Boolean) -> Unit,
     haptics: Boolean,
@@ -32,6 +34,12 @@ fun SettingsScreen(
             summary = stringResource(R.string.auto_moves_summary),
             checked = autoMoves,
             onChange = onAutoMovesChange,
+        )
+        SwitchRow(
+            title = stringResource(R.string.loss_warning),
+            summary = stringResource(R.string.loss_warning_summary),
+            checked = lossWarning,
+            onChange = onLossWarningChange,
         )
         SwitchRow(stringResource(R.string.dark_theme), null, darkTheme, onDarkThemeChange)
         SwitchRow(

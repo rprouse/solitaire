@@ -312,6 +312,78 @@ class GameScreenTest {
         assertEquals(before.undo(), viewModel.session)
     }
 
+    @Test
+    fun `a move that loses the game gives a warning if switched on`() {
+        val lost = justLostGame()
+        val move = lost.lastTurn!!.move
+        val viewModel = showOneMoveBefore(lost)
+        assertFalse("off at first", viewModel.lossWarning)
+        viewModel.play(move)
+        letSearchesFinish()
+        compose.onNodeWithText(UNWINNABLE_TITLE).assertDoesNotExist()
+        viewModel.undo()
+
+        openFromMenu("Settings")
+        click("Warn when a game is lost")
+        assertTrue(GameViewModel(application).lossWarning)
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitForIdle()
+
+        viewModel.play(move)
+        awaitWarning(viewModel)
+
+        // Playing on regardless isn't nagged about.
+        viewModel.dismissHint()
+        viewModel.play(anyMove(viewModel.session)!!)
+        letSearchesFinish()
+        compose.onNodeWithText(UNWINNABLE_TITLE).assertDoesNotExist()
+
+        // Making the same mistake again is.
+        viewModel.undo()
+        viewModel.undo()
+        viewModel.play(move)
+        awaitWarning(viewModel)
+        click("Undo")
+        assertEquals(lost.undo().state, viewModel.session.state)
+    }
+
+    private fun awaitWarning(viewModel: GameViewModel) {
+        compose.waitUntil(timeoutMillis = 20_000) {
+            compose.waitForIdle()
+            viewModel.hint == Hint.Unwinnable
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText(UNWINNABLE_TITLE).assertIsDisplayed()
+    }
+
+    /** Long enough for a warning to appear if one was wrongly on its way. */
+    private fun letSearchesFinish() = repeat(10) {
+        Thread.sleep(30)
+        compose.waitForIdle()
+    }
+
+    private fun anyMove(session: GameSession): Move? {
+        val piles = session.state.piles.keys
+        return piles.flatMap { from -> piles.map { Move(from, it) } }.firstOrNull { FreeCell.isLegal(session.state, it) }
+    }
+
+    /** A game whose last move made it unwinnable, though there are still moves to make. */
+    private fun justLostGame(): GameSession = (1..200).firstNotNullOf { deal ->
+        val random = Random(deal)
+        generateSequence(GameSession(FreeCell, deal)) { session ->
+            val piles = session.state.piles.keys
+            piles.flatMap { from -> piles.map { Move(from, it) } }
+                .filter { FreeCell.isLegal(session.state, it) }
+                .randomOrNull(random)
+                ?.let(session::play)
+        }.take(60)
+            .map { it to FreeCellSolver.solve(it.state) }
+            .takeWhile { (_, solution) -> solution != Solution.Unknown }
+            .firstOrNull { (_, solution) -> solution == Solution.Unwinnable }
+            ?.first
+            ?.takeIf { !it.isStuck }
+    }
+
     /** The search runs on another thread, which the test clock doesn't wait for. */
     private fun askForHint(viewModel: GameViewModel) {
         compose.onNodeWithContentDescription("Hint").performClick()

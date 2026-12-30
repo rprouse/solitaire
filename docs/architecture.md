@@ -23,7 +23,7 @@ Solitaire is an animated UI more than a game: 52 mostly static cards that respon
 
 It repeats the rules of `FreeCell` for speed, so a rule change has to be made in both. The tests play its plans out under the real rules, and compare its verdicts with trying every legal move.
 
-`GameViewModel` runs it in the background when the player asks for a hint. It keeps the plan and follows it for as long as the player does, since a new plan for every hint could go round in circles.
+`GameViewModel` runs it in the background when the player asks for a hint, and after each move if the warning about lost games is on. It keeps the plan and follows it for as long as the player does, since a new plan for every hint could go round in circles.
 
 ### Saved games
 

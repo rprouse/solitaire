@@ -59,6 +59,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     var autoMoves by mutableStateOf(prefs.getBoolean(KEY_AUTO_MOVES, true))
         private set
 
+    /** Whether to say so as soon as a move makes the game impossible to win. */
+    var lossWarning by mutableStateOf(prefs.getBoolean(KEY_LOSS_WARNING, false))
+        private set
+
     var darkTheme by mutableStateOf(prefs.getBoolean(KEY_DARK_THEME, true))
         private set
 
@@ -83,6 +87,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
      * player does, as a fresh one each time could go round in circles.
      */
     private var plan: Map<GameState, Move> = emptyMap()
+
+    /** Where the game was last found to be lost. The player isn't warned again on the way from there. */
+    private var lostAt: GameState? = null
 
     /** Whether a move has been made in this deal, even if since undone or restarted. */
     private var started = prefs.getBoolean(KEY_STARTED, session.canUndo || session.canRedo)
@@ -119,6 +126,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         started = true
         if (next.isWon) statistics = statistics.afterWin()
         update(next)
+        if (lossWarning) checkForLoss()
     }
 
     /** Moves the tapped card, and everything on top of it, to the best legal place. Returns false if there is none. */
@@ -131,24 +139,39 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     /** Works out [hint] in the background. */
     fun askForHint() {
         if (session.isWon || hint == Hint.Thinking) return
-        val state = session.state
-        plan[state]?.let {
+        plan[session.state]?.let {
             hint = Hint.Play(it)
             return
         }
         hint = Hint.Thinking
+        solve { state, solution ->
+            hint = when (solution) {
+                is Solution.Winnable -> Hint.Play(solution.plan.getValue(state))
+                Solution.Unwinnable -> Hint.Unwinnable
+                Solution.Unknown -> Hint.Unknown
+            }
+        }
+    }
+
+    /** Checks in the background whether the last move lost the game, and says so if it did. */
+    private fun checkForLoss() {
+        val alreadyKnown = session.state in plan || session.turns.any { it.before == lostAt }
+        // Running out of moves has a message of its own.
+        if (alreadyKnown || session.isWon || session.isStuck) return
+        solve { _, solution -> if (solution == Solution.Unwinnable) hint = Hint.Unwinnable }
+    }
+
+    /** Replaces any search still running. A change to the game cancels it. */
+    private fun solve(onSolved: (GameState, Solution) -> Unit) {
+        val state = session.state
+        search?.cancel()
         search = viewModelScope.launch {
             val solution = withContext(Dispatchers.Default) {
                 FreeCellSolver.solve(state, keepGoing = { isActive })
             }
-            hint = when (solution) {
-                is Solution.Winnable -> {
-                    plan = solution.plan
-                    Hint.Play(plan.getValue(state))
-                }
-                Solution.Unwinnable -> Hint.Unwinnable
-                Solution.Unknown -> Hint.Unknown
-            }
+            if (solution is Solution.Winnable) plan = solution.plan
+            if (solution == Solution.Unwinnable) lostAt = state
+            onSolved(state, solution)
         }
     }
 
@@ -163,6 +186,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun changeAutoMoves(enabled: Boolean) {
         autoMoves = enabled
+        save()
+    }
+
+    fun changeLossWarning(enabled: Boolean) {
+        lossWarning = enabled
         save()
     }
 
@@ -193,6 +221,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             .putInt(KEY_CURRENT_STREAK, statistics.currentStreak)
             .putInt(KEY_BEST_STREAK, statistics.bestStreak)
             .putBoolean(KEY_AUTO_MOVES, autoMoves)
+            .putBoolean(KEY_LOSS_WARNING, lossWarning)
             .putBoolean(KEY_HAPTICS, haptics)
             .putBoolean(KEY_DARK_THEME, darkTheme)
             .apply()
@@ -208,6 +237,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         const val KEY_CURRENT_STREAK = "current_streak"
         const val KEY_BEST_STREAK = "best_streak"
         const val KEY_AUTO_MOVES = "auto_moves"
+        const val KEY_LOSS_WARNING = "loss_warning"
         const val KEY_HAPTICS = "haptics"
         const val KEY_DARK_THEME = "dark_theme"
     }

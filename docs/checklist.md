@@ -36,6 +36,7 @@ What the app needs to be feature complete. Version 1.0 is a polished FreeCell; o
 - [x] Settings screen, with choices that persist
 - [x] Automatic moves on or off
 - [x] Haptics on or off
+- [x] Warning when a move loses the game, off by default
 - [x] Light and dark themes, matching the sudoku app
 - [x] Statistics: played, won, win rate, current and best streak
 - [x] Move count during play
