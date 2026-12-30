@@ -1,5 +1,6 @@
 package zazen.app
 
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -8,6 +9,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -17,6 +22,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 @Composable
 fun GameScreen(viewModel: GameViewModel = viewModel()) {
     val session = viewModel.session
+    var askBeforeLeaving by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -26,7 +32,9 @@ fun GameScreen(viewModel: GameViewModel = viewModel()) {
                     TextButton(onClick = viewModel::undo, enabled = session.canUndo && !session.isWon) {
                         Text(stringResource(R.string.undo))
                     }
-                    TextButton(onClick = viewModel::newGame) {
+                    TextButton(
+                        onClick = { if (session.canUndo) askBeforeLeaving = true else viewModel.newGame() },
+                    ) {
                         Text(stringResource(R.string.new_game))
                     }
                 },
@@ -34,6 +42,20 @@ fun GameScreen(viewModel: GameViewModel = viewModel()) {
         },
     ) { padding ->
         Board(session, viewModel::onCardTapped, viewModel::play, Modifier.padding(padding))
+    }
+
+    if (askBeforeLeaving) {
+        AbandonDialog(
+            onNewDeal = {
+                askBeforeLeaving = false
+                viewModel.newGame()
+            },
+            onRestart = {
+                askBeforeLeaving = false
+                viewModel.restart()
+            },
+            onCancel = { askBeforeLeaving = false },
+        )
     }
 
     if (session.isWon) {
@@ -55,4 +77,22 @@ fun GameScreen(viewModel: GameViewModel = viewModel()) {
             },
         )
     }
+}
+
+@Composable
+private fun AbandonDialog(onNewDeal: () -> Unit, onRestart: () -> Unit, onCancel: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(stringResource(R.string.abandon_title)) },
+        text = { Text(stringResource(R.string.abandon_message)) },
+        confirmButton = {
+            TextButton(onClick = onNewDeal) { Text(stringResource(R.string.new_deal)) }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
+                TextButton(onClick = onRestart) { Text(stringResource(R.string.restart)) }
+            }
+        },
+    )
 }

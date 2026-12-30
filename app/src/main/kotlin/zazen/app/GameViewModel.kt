@@ -28,6 +28,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         update(randomDeal())
     }
 
+    fun restart() {
+        update(session.restart())
+    }
+
     fun undo() {
         update(session.undo())
     }

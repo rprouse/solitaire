@@ -28,6 +28,10 @@ data class GameSession(
         return copy(state = settled, history = history + Turn(state, move))
     }
 
+    /** The same deal from the beginning, with no history. */
+    fun restart(): GameSession =
+        if (canUndo) copy(state = history.first().before, history = emptyList()) else this
+
     fun undo(): GameSession =
         if (canUndo) copy(state = history.last().before, history = history.dropLast(1)) else this
 }

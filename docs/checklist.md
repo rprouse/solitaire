@@ -14,8 +14,8 @@ What the app needs to be feature complete. Version 1.0 is a polished FreeCell; o
 ## 1.0: playing
 
 - [x] Save the game in progress and restore it, with its undo history, on launch
-- [ ] Restart the current deal
-- [ ] Confirm before abandoning a game in progress
+- [x] Restart the current deal
+- [x] Confirm before abandoning a game in progress
 - [ ] Redo
 - [ ] Shake a tapped card that can't move
 - [ ] Say when no moves are left, and offer undo or restart

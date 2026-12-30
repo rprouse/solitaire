@@ -34,6 +34,14 @@ class GameSessionTest {
     }
 
     @Test
+    fun `restart returns to the deal and clears the history`() {
+        val start = GameSession(FreeCell, dealNumber = 1)
+        val played = assertNotNull(start.play(Move(column(0), cell(0)))?.play(Move(column(1), cell(1))))
+        assertEquals(start, played.restart())
+        assertEquals(start, start.restart())
+    }
+
+    @Test
     fun `playing the last card wins`() {
         val home = Card.deck.filter { it != Card(Card.KING, Suit.SPADES) }
         val start = GameSession(FreeCell, 0, table("KS", homeCards = home))
