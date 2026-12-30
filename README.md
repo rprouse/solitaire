@@ -1,5 +1,7 @@
 # Zazen Solitaire
 
+[![CI](https://github.com/rprouse/solitaire/actions/workflows/ci.yml/badge.svg)](https://github.com/rprouse/solitaire/actions/workflows/ci.yml)
+
 A calm, ad-free solitaire collection for Android, written in Kotlin and Jetpack Compose. It starts with FreeCell, and more games will follow. The name is a working title.
 
 **Status:** early development. FreeCell can be played by tapping or dragging cards. Saved games and statistics are still to come; see the [roadmap](docs/roadmap.md).

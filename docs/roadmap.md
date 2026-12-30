@@ -5,6 +5,7 @@
 - Gradle project with `engine` and `app` modules
 - FreeCell rules, deals, undo and automatic moves, with tests
 - Animated board with tap to move
+- Continuous integration on GitHub Actions
 
 ## 2. FreeCell worth playing daily
 
@@ -28,7 +29,6 @@
 - Signing key, kept out of the repository and backed up
 - Store listing, privacy policy and content rating
 - Check Google Play's current testing rules for new personal accounts, which can delay a first release
-- Continuous integration
 
 ## 5. More games
 
