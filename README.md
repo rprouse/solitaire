@@ -4,7 +4,7 @@
 
 A calm, ad-free solitaire collection for Android, written in Kotlin and Jetpack Compose. It starts with FreeCell, and more games will follow. The name is a working title.
 
-**Status:** early development. FreeCell can be played by tapping or dragging cards. Saved games and statistics are still to come; see the [roadmap](docs/roadmap.md).
+**Status:** early development. FreeCell can be played by tapping or dragging cards. The game in progress is saved automatically. Settings and statistics are still to come; see the [checklist](docs/checklist.md).
 
 ## Building
 

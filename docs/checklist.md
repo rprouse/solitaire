@@ -13,7 +13,7 @@ What the app needs to be feature complete. Version 1.0 is a polished FreeCell; o
 
 ## 1.0: playing
 
-- [ ] Save the game in progress and restore it, with its undo history, on launch
+- [x] Save the game in progress and restore it, with its undo history, on launch
 - [ ] Restart the current deal
 - [ ] Confirm before abandoning a game in progress
 - [ ] Redo

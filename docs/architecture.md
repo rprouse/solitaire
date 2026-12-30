@@ -17,6 +17,12 @@ Solitaire is an animated UI more than a game: 52 mostly static cards that respon
 - `Ruleset` is one game: how to deal, which moves are legal, when it is won, what a tap should do and which cards can go home automatically.
 - `GameSession` adds history. `play` applies a move plus any safe automatic moves as one undo step.
 
+### Saved games
+
+`SavedGame` stores the deal number and the player's moves as a short line of text, and restores a game by replaying them. That keeps the full undo history. The view model saves after every change.
+
+Replaying depends on the rules staying the same. If a change to `FreeCell` makes old saves replay differently (automatic moves especially), bump the version in `SavedGame` so they are discarded. An unreadable save starts a new game.
+
 ## UI
 
 `GameViewModel` holds the current `GameSession`. `Board` turns its state into a flat list of cards, each with a position from `BoardLayout`, and every card springs towards its position whenever that changes.
