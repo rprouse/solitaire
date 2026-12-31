@@ -192,6 +192,41 @@ class BoardTest {
     }
 
     @Test
+    fun `cards waiting for their automatic move stay in order`() {
+        session = GameSession(
+            FreeCell,
+            dealNumber = 0,
+            // The king is far enough away not to cross the first column.
+            state = table(
+                listOf(Card(3, SPADES), Card(2, SPADES), Card(1, SPADES)),
+                *Array(6) { emptyList<Card>() },
+                listOf(Card(13, DIAMONDS)),
+            ),
+        )
+        showBoard()
+        val before = firstColumnPixels()
+
+        compose.mainClock.autoAdvance = false
+        val next = session.play(Move(PileId(TABLEAU, 7), PileId(FREE_CELL, 3)))!!
+        assertEquals(2, next.lastTurn!!.autoMoves.size)
+        showNow(next)
+        compose.mainClock.advanceTimeBy(100)
+        assertTrue("the ace is still in front of the two", before.contentEquals(firstColumnPixels()))
+        compose.mainClock.autoAdvance = true
+    }
+
+    private fun firstColumnPixels(): IntArray {
+        val layout = compose.runOnIdle { layout() }
+        val corner = layout.pileOrigin(PileId(TABLEAU, 0))
+        val width = layout.cardSize.width.toInt()
+        val height = layout.cardSize.height.toInt() * 2
+        val pixels = IntArray(width * height)
+        compose.onRoot().captureToImage().asAndroidBitmap()
+            .getPixels(pixels, 0, width, corner.x.toInt(), corner.y.toInt(), width, height)
+        return pixels
+    }
+
+    @Test
     fun `a new deal is swept away and dealt into place`() {
         showBoard()
         compose.mainClock.autoAdvance = false

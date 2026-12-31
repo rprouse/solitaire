@@ -299,10 +299,13 @@ private fun AnimatedCard(
     onDragEnd: () -> Unit,
     onDragCancel: () -> Unit,
 ) {
+    // The place that decides what the card lies over. It lags behind [item] while the card waits to leave.
+    var stacked by remember { mutableStateOf(item) }
     // Keyed on the deal too, as a card can be dealt to the very place it already was.
     LaunchedEffect(position, item.position, held, dealNumber) {
         if (!held) {
             val cue = takeCue()
+            if (!cue.keepsPlace) stacked = item
             if (cue.viaDeck) {
                 position.animateTo(layout.deckPosition, tween(Choreography.SWEEP, easing = FastOutLinearInEasing))
             }
@@ -311,10 +314,11 @@ private fun AnimatedCard(
                 launch { position.animateTo(layout.cardPosition(pile, index, pileSize), FLIGHT) }
             }
             pause(cue.delay)
+            stacked = item
             position.animateTo(item.position, FLIGHT)
         }
     }
-    val moving = position.isRunning || position.targetValue != item.position
+    val moving = position.isRunning || position.targetValue != stacked.position
     val rotation by animateFloatAsState(
         item.rotation,
         tween(500, delayMillis = if (item.rotation == 0f) 0 else Choreography.ringDelay(item.card)),
@@ -332,7 +336,7 @@ private fun AnimatedCard(
 
     Box(
         Modifier
-            .zIndex(item.index + if (held) HELD_Z else if (moving) MOVING_Z else 0f)
+            .zIndex(stacked.index + if (held) HELD_Z else if (moving) MOVING_Z else 0f)
             .size(cardSize)
             // Read inside the layer block, so animating redraws without recomposing.
             .graphicsLayer {

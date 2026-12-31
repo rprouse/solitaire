@@ -9,9 +9,15 @@ import zazen.engine.Turn
 
 /**
  * When a card sets off for its place, in milliseconds. It may be swept off the table first
- * ([viaDeck]), or spend the delay at a [stop] on the way.
+ * ([viaDeck]), or spend the delay at a [stop] on the way. If it [keepsPlace], it stays in its
+ * pile's stacking order during the delay, instead of rising with the rest of its run.
  */
-data class Cue(val delay: Int, val viaDeck: Boolean = false, val stop: Stop? = null)
+data class Cue(
+    val delay: Int,
+    val viaDeck: Boolean = false,
+    val stop: Stop? = null,
+    val keepsPlace: Boolean = false,
+)
 
 /** A place in a pile that a card only passes through. */
 data class Stop(val pile: PileId, val index: Int, val pileSize: Int)
@@ -82,7 +88,7 @@ class Choreography private constructor(cues: Map<Card, Cue>) {
                 val card = state[move.from].last()
                 // The player's own card shows where it was played before being sent home.
                 val stop = if (card in this) Stop(turn.move.to, landed.indexOf(card), landed.size) else null
-                put(card, Cue(AUTO_START + i * AUTO_STEP, stop = stop))
+                put(card, Cue(AUTO_START + i * AUTO_STEP, stop = stop, keepsPlace = true))
                 state = state.apply(move)
             }
         }
