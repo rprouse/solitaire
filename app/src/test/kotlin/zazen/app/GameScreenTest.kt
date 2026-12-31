@@ -313,6 +313,20 @@ class GameScreenTest {
     }
 
     @Test
+    fun `hints can be switched off in settings`() {
+        show()
+        askForHint(viewModel)
+        openFromMenu("Settings")
+        assertTrue("on at first", viewModel.hints)
+        click("Hints")
+        assertFalse(GameViewModel(application).hints)
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Hint").assertDoesNotExist()
+        compose.onNodeWithTag(HINT_FROM_TAG).assertDoesNotExist()
+    }
+
+    @Test
     fun `a move that loses the game gives a warning if switched on`() {
         val lost = justLostGame()
         val move = lost.lastTurn!!.move

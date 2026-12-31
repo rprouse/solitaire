@@ -57,6 +57,8 @@ fun ZazenApp(viewModel: GameViewModel) {
                 Screen.SETTINGS -> SettingsScreen(
                     autoMoves = viewModel.autoMoves,
                     onAutoMovesChange = viewModel::changeAutoMoves,
+                    hints = viewModel.hints,
+                    onHintsChange = viewModel::changeHints,
                     lossWarning = viewModel.lossWarning,
                     onLossWarningChange = viewModel::changeLossWarning,
                     darkTheme = viewModel.darkTheme,

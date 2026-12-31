@@ -69,8 +69,10 @@ fun GameScreen(viewModel: GameViewModel, onOpen: (Screen) -> Unit) {
             }
         },
         actions = {
-            IconButton(onClick = viewModel::askForHint, enabled = !session.isWon && viewModel.hint != Hint.Thinking) {
-                Icon(painterResource(R.drawable.ic_hint), stringResource(R.string.hint))
+            if (viewModel.hints) {
+                IconButton(onClick = viewModel::askForHint, enabled = !session.isWon && viewModel.hint != Hint.Thinking) {
+                    Icon(painterResource(R.drawable.ic_hint), stringResource(R.string.hint))
+                }
             }
             IconButton(onClick = viewModel::undo, enabled = session.canUndo && !session.isWon) {
                 Icon(painterResource(R.drawable.ic_undo), stringResource(R.string.undo))

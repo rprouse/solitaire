@@ -59,6 +59,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     var autoMoves by mutableStateOf(prefs.getBoolean(KEY_AUTO_MOVES, true))
         private set
 
+    /** Whether the hint button is shown. */
+    var hints by mutableStateOf(prefs.getBoolean(KEY_HINTS, true))
+        private set
+
     /** Whether to say so as soon as a move makes the game impossible to win. */
     var lossWarning by mutableStateOf(prefs.getBoolean(KEY_LOSS_WARNING, false))
         private set
@@ -189,6 +193,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         save()
     }
 
+    fun changeHints(enabled: Boolean) {
+        hints = enabled
+        if (!enabled) dismissHint()
+        save()
+    }
+
     fun changeLossWarning(enabled: Boolean) {
         lossWarning = enabled
         save()
@@ -221,6 +231,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             .putInt(KEY_CURRENT_STREAK, statistics.currentStreak)
             .putInt(KEY_BEST_STREAK, statistics.bestStreak)
             .putBoolean(KEY_AUTO_MOVES, autoMoves)
+            .putBoolean(KEY_HINTS, hints)
             .putBoolean(KEY_LOSS_WARNING, lossWarning)
             .putBoolean(KEY_HAPTICS, haptics)
             .putBoolean(KEY_DARK_THEME, darkTheme)
@@ -237,6 +248,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         const val KEY_CURRENT_STREAK = "current_streak"
         const val KEY_BEST_STREAK = "best_streak"
         const val KEY_AUTO_MOVES = "auto_moves"
+        const val KEY_HINTS = "hints"
         const val KEY_LOSS_WARNING = "loss_warning"
         const val KEY_HAPTICS = "haptics"
         const val KEY_DARK_THEME = "dark_theme"

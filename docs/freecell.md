@@ -22,7 +22,7 @@ Four free cells, four foundations and eight columns, with all cards dealt face u
 
 **Running out of moves** means exactly that: no card can legally go anywhere. A game can be unwinnable well before then, which asking for a hint will tell.
 
-**Hints** show the next move of a way to win that the solver has found. It isn't always the shortest way. If every line of play has been tried and none wins, the hint says so instead. The game doesn't volunteer this, as it would give away that the last move was a mistake, unless the player turns on the warning in the settings. The warning comes once, when the game becomes lost, and not again unless the player undoes past that point. It stays silent when the solver gives up. Hints don't affect the statistics.
+**Hints** show the next move of a way to win that the solver has found. It isn't always the shortest way. If every line of play has been tried and none wins, the hint says so instead. The game doesn't volunteer this, as it would give away that the last move was a mistake, unless the player turns on the warning in the settings. The warning comes once, when the game becomes lost, and not again unless the player undoes past that point. It stays silent when the solver gives up. Hints don't affect the statistics. They can be switched off in the settings, which hides the button; the warning is a separate choice.
 
 **Wins and losses.** A deal counts as lost when the player leaves it for a new one after making a move, even if that move was undone. Restarting isn't a loss, and a deal counts once however often it is restarted.
 
